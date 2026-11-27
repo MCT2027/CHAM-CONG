@@ -55,7 +55,7 @@ input:focus,select:focus{outline:3px solid color-mix(in srgb,var(--pri) 30%,tran
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
 .chip{font-size:13px;padding:5px 11px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:500}
 button.chl{cursor:pointer;font-family:inherit;color:inherit}button.chl:hover{border-color:var(--pri)}.chl small{margin-left:6px;color:var(--mut,#94a3b8);font-weight:400;font-size:11px}.chip b{margin-left:5px;color:var(--pri)}
-.tools{display:flex;gap:8px;margin-bottom:12px}.tools input{flex:1;padding:11px}
+.tools{display:flex;gap:8px;margin-bottom:12px}.tools input{flex:1;min-width:0;padding:11px}
 .tools button{padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px;font-weight:600;color:var(--pri);white-space:nowrap}
 .emp{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:14px;padding:13px;margin-bottom:10px;box-shadow:var(--sh)}
 .emp.hide{display:none}
@@ -268,8 +268,15 @@ body[data-tab="rep"] main{padding-bottom:16px}
   #v-hr #sq{min-width:180px}
 }
 
-@media(max-width:420px){.sts{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:600px){.sts{gap:4px}.sts button{font-size:10.5px;letter-spacing:-.2px;padding:5px 1px}}
+/* Điện thoại: các nút trạng thái luôn trên MỘT dòng, chữ KHÔNG xuống dòng. Cỡ chữ và nhãn (đầy đủ/rút gọn) do fitSts() chọn theo đúng bề rộng máy */
+.sts .sh{display:none}
+@media(max-width:600px){
+  #list .sts{display:flex;gap:clamp(3px,1vw,5px)}
+  #list .sts button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;white-space:nowrap;min-height:42px;padding:4px 3px;font-size:var(--sfs,11px);font-weight:600;letter-spacing:0;line-height:1.1}
+  #list .sts button.on{font-weight:600}
+  #list .sts button{transition:background-color .12s,border-color .12s,color .12s,box-shadow .12s}
+  #list.short .sts .lf{display:none}#list.short .sts .sh{display:inline}
+}
 /* ===== Tổng quan: gọn, xem đủ 5 biểu đồ trong một màn hình ===== */
 .g3{gap:8px;margin-bottom:10px}
 .g3 .card{padding:8px 10px}
@@ -320,6 +327,7 @@ body[data-tab="rep"] main{padding-bottom:16px}
   <div id="appView" class="hidden">
     <div id="v-att" class="view">
       <section id="v-pick" class="hidden">
+    <div id="jobs"></div>
     <div class="panel">
       <label for="lineSel">Line</label>
       <select id="lineSel"></select>
@@ -758,6 +766,7 @@ window.Dash={start:u=>{U=u;setRange("today");startTimer()},staff:loadStaff,fit:f
 
 const STATUSES = ["Đi làm","Phép năm","Không phép","Thôi việc","Nghỉ cuối tuần","Nghỉ lễ"];
 const SHORT = {"Đi làm":"Đi làm","Phép năm":"Nghỉ có lý do","Không phép":"Không phép","Nghỉ bảo hiểm":"Bảo hiểm","Thôi việc":"Thôi việc","Nghỉ lễ":"Nghỉ lễ","Nghỉ cuối tuần":"Cuối tuần"};
+const SHORTM = {"Phép năm":"Có lý do","Không phép":"K.phép","Nghỉ bảo hiểm":"Bảo hiểm"};   // nhãn rút gọn cho màn hình rất hẹp
 let REASONS = [], FIXED = {}, HALF = "", ONLY = {}, SONLY = {}, OFFDAY = true, HOLI = "";
 const S = { user:null, lines:[], shift:"Day", staff:[], line:"", date:"", busy:false };
 const $ = id => document.getElementById(id);
@@ -835,12 +844,15 @@ async function openRoster(){
     S.line=$("lineSel").value; S.date=$("dateIn").value;
     if(!S.line) throw new Error("Chưa chọn Line");
     if(!S.date) throw new Error("Chưa chọn ngày");
-    const ck=S.line+"|"+S.date+"|"+S.shift, cc=RSC[ck];
+    const ck=S.line+"|"+S.date+"|"+S.shift;
+    if(PEND[ck]){ busy(btn,true,"Đang gửi bản trước…"); await PEND[ck]; }   // đợi lượt gửi đang chạy của đúng Line/ca này xong để không thấy dữ liệu cũ
+    if(JOBS.some(j=>jKey(j)===ck&&j.st==="err")) throw new Error("Lượt gửi trước của Line/ca này chưa thành công. Bấm \"Gửi lại\" ở thông báo phía trên trước.");
+    const cc=RSC[ck];
     const r = (cc&&Date.now()-cc.t<30000) ? cc.r : await api("roster",{line:S.line,date:S.date,shift:S.shift});   // dùng bản tải sẵn nếu còn mới (<30 giây)
     REASONS=r.reasons; FIXED=r.fixedReason; HALF=r.halfReason||""; ONLY=r.onlyWith||{}; SONLY=Object.assign({},r.uiOnly||{},r.statusOnly||{}); OFFDAY=r.offDay!==false; HOLI=r.holiday||"";
     S.staff = r.staff.map(s=>Object.assign({orig:{status:s.status,reason:s.reason}},s));
     store("att_line_"+S.user.id,S.line); store("att_shift_"+S.user.id,S.shift);
-    renderRoster(); show("roster");
+    renderRoster(); show("roster"); fitSts();
     if(!S.staff.length) msg($("msgs"),"warn","Không có nhân viên nào ở Line này trong ca đã chọn.");
   }catch(e){ msg($("pickMsg"),"err",e.message); }
   finally{ busy(btn,false,"x"); }
@@ -878,7 +890,7 @@ function cardHtml(s){
   const dis = s.locked ? "disabled" : "";
   const disSt = (s.locked||s.fillReason) ? "disabled" : "";
   const SL = STATUSES.filter(st=>(st!=="Nghỉ cuối tuần"||(OFFDAY&&!HOLI))&&(st!=="Nghỉ lễ"||HOLI));
-  const btns = SL.map(st=>`<button ${disSt} data-st="${esc(st)}" class="${s.status===st?"on":""}">${esc(SHORT[st])}</button>`).join("");
+  const btns = SL.map(st=>`<button ${disSt} data-st="${esc(st)}" class="${s.status===st?"on":""}"><span class="lf">${esc(SHORT[st])}</span><span class="sh">${esc(SHORTM[st]||SHORT[st])}</span></button>`).join("");
   let sel="";
   if(s.status && s.status!=="Đi làm" && s.status!=="Nghỉ lễ"){
     sel = `<div class="rl">${BULB}Lý do vắng (có thể bổ sung sau)</div><div class="rs">` + reasonList(s.status).map(r=>`<button ${dis} data-reason="${esc(r)}" class="${r===s.reason?"on":""}">${ric(r)}<span>${esc(r)}</span></button>`).join("") + `</div>`;
@@ -891,11 +903,28 @@ function cardHtml(s){
   const note = s.locked ? `<div class="note">Chỉ Quản lý mới sửa được bản ghi đã gửi.</div>` : (s.fillReason ? `<div class="note">Đã gửi. Bạn có thể bổ sung lý do nghỉ.</div>` : "");
   return `<div class="top"><div><span class="nm">${esc(s.name)}</span> <span class="id">${esc(s.id)}</span></div>${tag}</div><div class="sts" style="--n:${SL.length}">${btns}</div>${sel}${note}`;
 }
+// Chọn cỡ chữ lớn nhất mà cả hàng nút vừa MỘT dòng; không vừa ở cỡ đọc được thì dùng nhãn rút gọn. Đo bằng phông thật của máy.
+function fitSts(){
+  const list=$("list"), c=list.querySelector(".sts");
+  if(!c||!c.clientWidth) return;
+  if(window.innerWidth>600){ list.classList.remove("short"); list.style.removeProperty("--sfs"); return; }
+  const fits=()=>c.scrollWidth<=c.clientWidth+0.5;
+  for(const sh of [false,true]){
+    list.classList.toggle("short",sh);
+    for(let fs=12.5; fs>=(sh?9.5:10.5)-0.01; fs-=0.25){
+      list.style.setProperty("--sfs",fs+"px");
+      if(fits()) return;
+    }
+  }
+}
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{try{fitSts()}catch(e){}});
+let fsT=null; window.addEventListener("resize",()=>{ clearTimeout(fsT); fsT=setTimeout(fitSts,150); });
 function renderRoster(){
   $("rTitle").textContent = "Line " + S.line;
   $("rSub").textContent = S.date.split("-").reverse().join("/") + " · " + (S.shift==="Day"?"Ca ngày":"Ca đêm") + " · " + S.staff.length + " người";
   $("list").innerHTML = S.staff.map(s=>`<div class="emp" data-id="${esc(s.id)}">${cardHtml(s)}</div>`).join("");
   $("q").value=""; msg($("msgs"),"ok","");
+  fitSts();
   if(HOLI) msg($("msgs"),"warn","Ngày này là ngày nghỉ lễ: "+HOLI+". Mọi người đã được ghi \"Nghỉ lễ\". Ai đi làm thì chọn \"Đi làm\" (được tính lương làm thêm ngày lễ).");
   updateSummary();
 }
@@ -955,23 +984,44 @@ $("submitBtn").onclick=async()=>{
     return o; });
   const d=S.staff.filter(s=>!s.locked&&s.status!=="Đi làm").length;
   if(!confirm(`Gửi điểm danh Line ${S.line}, ${S.date.split("-").reverse().join("/")}, ${S.shift==="Day"?"ca ngày":"ca đêm"}?\n${records.length} người, trong đó ${d} người nghỉ.${records.some(r=>r.days||r.to)?"\nCó người nghỉ nhiều ngày: các ngày sau sẽ tự điểm danh.":""}`)) return;
-  S.busy=true; busy(btn,true,"Đang gửi…");
-  try{
-    const r=await api("submit",{line:S.line,date:S.date,shift:S.shift,records});
+  // Gửi ở nền: về màn hình chọn Line ngay, kết quả hiện ở thông báo phía trên
+  const job={id:++JSEQ,line:S.line,date:S.date,shift:S.shift,records,st:"send",text:""};
+  JOBS.push(job); sendJob(job);
+  store("att_line_"+S.user.id,S.line);
+  show("pick"); renderJobs();
+};
+let JSEQ=0; const JOBS=[], PEND={};
+const jKey=j=>j.line+"|"+j.date+"|"+j.shift;
+const jLabel=j=>`Line ${j.line}, ${j.date.split("-").reverse().join("/")}, ${j.shift==="Day"?"ca ngày":"ca đêm"}`;
+function sendJob(job){
+  job.st="send"; job.text=""; renderJobs();
+  const pr=api("submit",{line:job.line,date:job.date,shift:job.shift,records:job.records}).then(r=>{
     Object.keys(RSC).forEach(k=>delete RSC[k]);
     let t=`Đã gửi: thêm ${r.created}, sửa ${r.updated}, không đổi ${r.unchanged}.`;
-    S.busy=false;
-    const rr=await api("roster",{line:S.line,date:S.date,shift:S.shift});
-    S.staff=rr.staff.map(s=>Object.assign({orig:{status:s.status,reason:s.reason}},s));
-    renderRoster();
-    msg($("msgs"),"ok",t);
-    if(r.info&&r.info.length) $("msgs").insertAdjacentHTML("beforeend",`<div class="ok">${esc(r.info.join("\n"))}</div>`);
-    if(r.warnings&&r.warnings.length) $("msgs").insertAdjacentHTML("beforeend",`<div class="warn">${esc("Cảnh báo:\n- "+r.warnings.join("\n- "))}</div>`);
-    if(r.locked&&r.locked.length) $("msgs").insertAdjacentHTML("beforeend",`<div class="err">${esc("Không sửa được (đã gửi, cần Quản lý):\n- "+r.locked.join("\n- "))}</div>`);
-    window.scrollTo(0,0);
-  }catch(e){ msg($("msgs"),"err",e.message); window.scrollTo(0,0); }
-  finally{ S.busy=false; busy(btn,false,"x"); updateSummary(); }
-};
+    if(r.info&&r.info.length) t+="\n"+r.info.join("\n");
+    job.st = (r.warnings&&r.warnings.length)||(r.locked&&r.locked.length) ? "warn" : "ok";
+    if(r.warnings&&r.warnings.length) t+="\nCảnh báo:\n- "+r.warnings.join("\n- ");
+    if(r.locked&&r.locked.length) t+="\nKhông sửa được (đã gửi, cần Quản lý):\n- "+r.locked.join("\n- ");
+    job.text=t;
+  }).catch(e=>{ job.st="err"; job.text=e.message||"Gửi không được"; })
+  .then(()=>{ delete PEND[jKey(job)]; renderJobs(); updateSummary(); });
+  PEND[jKey(job)]=pr;
+}
+function renderJobs(){
+  const el=$("jobs"); if(!el) return;
+  el.innerHTML=JOBS.map(j=>{
+    const cls=j.st==="ok"?"ok":j.st==="err"?"err":"warn", head=j.st==="send"?"Đang gửi ":j.st==="err"?"Chưa gửi được ":"Đã gửi ";
+    return `<div class="${cls}" style="margin-bottom:10px"><b>${head}${esc(jLabel(j))}</b>${j.st==="send"?" …":""}${j.text?`<div style="white-space:pre-line;margin-top:4px">${esc(j.text)}</div>`:""}`+
+      (j.st==="err"?`<div style="margin-top:8px"><button data-retry="${j.id}" style="padding:7px 14px;border-radius:10px;border:1px solid currentColor;background:#fff;font-weight:600">Gửi lại</button></div>`:"")+
+      (j.st!=="send"&&j.st!=="err"?`<div style="margin-top:6px"><button data-x="${j.id}" style="all:unset;cursor:pointer;font-size:12px;text-decoration:underline">Ẩn</button></div>`:"")+`</div>`;
+  }).join("");
+}
+$("jobs").addEventListener("click",e=>{
+  const r=e.target.closest("[data-retry]"), x=e.target.closest("[data-x]");
+  if(r){ const j=JOBS.find(j=>j.id==r.dataset.retry); if(j) sendJob(j); }
+  if(x){ const i=JOBS.findIndex(j=>j.id==x.dataset.x); if(i>=0){ JOBS.splice(i,1); renderJobs(); } }
+});
+window.addEventListener("beforeunload",e=>{ if(JOBS.some(j=>j.st==="send"||j.st==="err")){ e.preventDefault(); e.returnValue=""; } });
 
 /* ---------- Điều khiển chung ---------- */
 $("loginBtn").onclick=()=>{ const v=$("idIn").value.trim(); if(!v){ msg($("loginMsg"),"err","Nhập ID"); return; } login(v); };
