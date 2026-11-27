@@ -803,25 +803,41 @@ function afterLogin(){
   $("who").textContent = S.user.name + (S.user.canEdit?" · Quản lý":"");
   $("who").classList.remove("hidden"); $("logout").classList.remove("hidden");
   $("lineSel").innerHTML = S.lines.map(l=>`<option value="${esc(l.line)}">${esc(l.line)} (ngày ${l.Day} · đêm ${l.Night})</option>`).join("");
-  const last = store("att_line"); if(last && S.lines.some(l=>l.line===last)) $("lineSel").value = last;
+  // Mặc định: Line/ca lần trước của chính ID này; chưa có thì Line/ca của người đó trong sheet nhân sự
+  const last = store("att_line_"+S.user.id) || S.user.line; if(last && S.lines.some(l=>l.line===last)) $("lineSel").value = last;
+  const lsh = store("att_shift_"+S.user.id) || S.user.shift;
+  if(lsh==="Day"||lsh==="Night"){ S.shift=lsh; [...$("shiftSeg").children].forEach(x=>x.classList.toggle("on",x.dataset.shift===lsh)); }
   $("dateIn").value = todayStr();
-  updateHint(); show("pick"); window.onAuth&&window.onAuth(S.user);
+  updateHint(); show("pick"); window.onAuth&&window.onAuth(S.user); prefetchRoster();
 }
 function updateHint(){
   $("nightHint").textContent = S.shift==="Night" ? "Ca đêm tính theo ngày lịch thực tế. Chọn đúng ngày của lần điểm danh này." : "";
 }
 
 /* ---------- Danh sách ---------- */
+// Tải sẵn danh sách ở nền ngay khi chọn Line/ngày/ca, bấm "Mở danh sách" là có ngay. Bản đệm tự bỏ sau khi gửi điểm danh.
+const RSC={};
+let pfT=null;
+function prefetchRoster(){
+  clearTimeout(pfT);
+  pfT=setTimeout(()=>{
+    if(!S.user||S.busy) return;
+    const l=$("lineSel").value,d=$("dateIn").value,sh=S.shift; if(!l||!d) return;
+    const k=l+"|"+d+"|"+sh; if(RSC[k]&&Date.now()-RSC[k].t<30000) return;
+    api("roster",{line:l,date:d,shift:sh}).then(r=>{RSC[k]={t:Date.now(),r}}).catch(()=>{});
+  },300);
+}
 async function openRoster(){
   const btn=$("openBtn"); busy(btn,true,"Đang tải…"); msg($("pickMsg"),"err","");
   try{
     S.line=$("lineSel").value; S.date=$("dateIn").value;
     if(!S.line) throw new Error("Chưa chọn Line");
     if(!S.date) throw new Error("Chưa chọn ngày");
-    const r = await api("roster",{line:S.line,date:S.date,shift:S.shift});
+    const ck=S.line+"|"+S.date+"|"+S.shift, cc=RSC[ck];
+    const r = (cc&&Date.now()-cc.t<30000) ? cc.r : await api("roster",{line:S.line,date:S.date,shift:S.shift});   // dùng bản tải sẵn nếu còn mới (<30 giây)
     REASONS=r.reasons; FIXED=r.fixedReason; HALF=r.halfReason||""; ONLY=r.onlyWith||{}; SONLY=Object.assign({},r.uiOnly||{},r.statusOnly||{}); OFFDAY=r.offDay!==false; HOLI=r.holiday||"";
     S.staff = r.staff.map(s=>Object.assign({orig:{status:s.status,reason:s.reason}},s));
-    store("att_line",S.line);
+    store("att_line_"+S.user.id,S.line); store("att_shift_"+S.user.id,S.shift);
     renderRoster(); show("roster");
     if(!S.staff.length) msg($("msgs"),"warn","Không có nhân viên nào ở Line này trong ca đã chọn.");
   }catch(e){ msg($("pickMsg"),"err",e.message); }
@@ -940,6 +956,7 @@ $("submitBtn").onclick=async()=>{
   S.busy=true; busy(btn,true,"Đang gửi…");
   try{
     const r=await api("submit",{line:S.line,date:S.date,shift:S.shift,records});
+    Object.keys(RSC).forEach(k=>delete RSC[k]);
     let t=`Đã gửi: thêm ${r.created}, sửa ${r.updated}, không đổi ${r.unchanged}.`;
     S.busy=false;
     const rr=await api("roster",{line:S.line,date:S.date,shift:S.shift});
@@ -962,8 +979,9 @@ $("openBtn").onclick=openRoster;
 $("backBtn").onclick=()=>{ if(S.staff.some(s=>!s.locked && s.status!==s.orig.status) && !confirm("Dữ liệu chưa gửi sẽ mất. Quay lại?")) return; show("pick"); };
 $("shiftSeg").addEventListener("click",e=>{
   const b=e.target.closest("button[data-shift]"); if(!b) return;
-  S.shift=b.dataset.shift; [...$("shiftSeg").children].forEach(x=>x.classList.toggle("on",x===b)); updateHint();
+  S.shift=b.dataset.shift; [...$("shiftSeg").children].forEach(x=>x.classList.toggle("on",x===b)); updateHint(); prefetchRoster();
 });
+$("lineSel").addEventListener("change",prefetchRoster); $("dateIn").addEventListener("change",prefetchRoster);
 /* Từ ô "còn N" ở Tổng quan: mở thẳng điểm danh Line/ca đó, ngày hôm nay */
 window.openLine=(line,shift)=>{
   if(!S.lines.some(l=>l.line===line)) return;
