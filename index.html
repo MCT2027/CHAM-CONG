@@ -771,10 +771,11 @@ function msg(el,type,text){ el.innerHTML = text? `<div class="${type}">${esc(tex
 
 async function api(action, payload){
   if(API_URL.indexOf("http")!==0) throw new Error("Chưa cấu hình API_URL trong file index.html");
-  const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(),45000);
+  const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(),45000), t0 = Date.now();
   try{
     const res = await fetch(API_URL,{method:"POST",body:JSON.stringify(Object.assign({action,id:S.user?S.user.id:undefined},payload||{})),signal:ctl.signal});
     const j = await res.json();
+    try{ if(localStorage.getItem("dbg")==="1") console.log("api",action,"máy chủ",j.ms,"ms | tổng",Date.now()-t0,"ms"); }catch(x){}
     if(!j.ok) throw new Error((j.error||"Lỗi")+(j.details?"\n- "+j.details.join("\n- "):""));
     return j;
   }catch(e){
@@ -790,11 +791,12 @@ async function login(id){
   const btn=$("loginBtn"); busy(btn,true,"Đang đăng nhập…"); msg($("loginMsg"),"err","");
   try{
     S.user = {id:id};
-    const r = await api("login",{id:id});
+    const hint={}, hl=store("att_line_"+id), hs=store("att_shift_"+id); if(hl) hint.line=hl; if(hs) hint.shift=hs;
+    const r = await api("login",Object.assign({id:id},hint));   // một lần gọi: người dùng + danh sách Line + danh sách điểm danh mặc định
     S.user = r.user;
     store("att_id", r.user.id);
-    const l = await api("lines");
-    S.lines = l.lines;
+    if(r.lines){ S.lines = r.lines; if(r.roster) RSC[r.roster.line+"|"+r.roster.date+"|"+r.roster.shift]={t:Date.now(),r:r.roster}; }
+    else { const l = await api("lines"); S.lines = l.lines; }
     afterLogin();
   }catch(e){ S.user=null; store("att_id",null); msg($("loginMsg"),"err",e.message); show("login"); }
   finally{ busy(btn,false,"x"); }
@@ -989,6 +991,9 @@ window.openLine=(line,shift)=>{
   $("lineSel").value=line; $("dateIn").value=todayStr(); updateHint(); go("att"); openRoster();
 };
 store("att_id",null); show("login");
+/* Đánh thức máy chủ Apps Script ngay khi mở trang (lúc bạn đang gõ ID) để lần đăng nhập không phải chờ khởi động */
+(function(){ const ping=()=>{ try{ if(API_URL.indexOf("http")===0) fetch(API_URL,{mode:"no-cors",cache:"no-store"}).catch(()=>{}); }catch(e){} };
+  ping(); const id=document.getElementById("idIn"); if(id) id.addEventListener("focus",ping,{once:true}); })();
 
 })();
 </script>
