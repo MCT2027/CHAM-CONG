@@ -12,7 +12,7 @@
 <style>
 :root{color-scheme:light dark;--pri:#2563eb;--bg:#eef2f9;--glow:#d6e4ff;--card:#fff;--line:#e3e8f0;--txt:#0f172a;--mut:#64748b;--soft:#f1f5f9;--th:#f8fafc;--hov:#f5f9ff;--selbg:#eaf1ff;--go:#16a34a;--lv:#2563eb;--ab:#dc2626;--in:#d97706;--r:16px;--sh:0 1px 2px rgba(15,23,42,.05),0 10px 28px -14px rgba(15,23,42,.18);--hd:linear-gradient(120deg,#2456e6,#3b82f6 60%,#4f9bff)}
 @media(prefers-color-scheme:dark){:root{--pri:#60a5fa;--bg:#0b1220;--glow:#14264d;--card:#131c2e;--line:#243049;--txt:#e6edf7;--mut:#93a3bb;--soft:#1b2740;--th:#162036;--hov:#18243b;--selbg:#1b2c52;--go:#22c55e;--lv:#3b82f6;--ab:#ef4444;--in:#f59e0b;--sh:0 1px 2px rgba(0,0,0,.3),0 10px 28px -14px rgba(0,0,0,.6);--hd:linear-gradient(120deg,#1e3a8a,#2563eb 70%,#3b82f6)}}
-:root{--tv:#7c3aed;--wk:#0891b2}@media(prefers-color-scheme:dark){:root{--tv:#a78bfa;--wk:#22d3ee}}
+:root{--tv:#7c3aed;--wk:#0891b2;--hl:#e11d48}@media(prefers-color-scheme:dark){:root{--tv:#a78bfa;--wk:#22d3ee;--hl:#fb7185}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;color:var(--txt);font:15px/1.45 "Be Vietnam Pro",-apple-system,"Segoe UI",Roboto,"Malgun Gothic",Arial,sans-serif}
 body{background:radial-gradient(1100px 380px at 50% -120px,var(--glow),transparent),var(--bg);min-height:100vh}
@@ -60,7 +60,7 @@ button.chl{cursor:pointer;font-family:inherit;color:inherit}button.chl:hover{bor
 .emp{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:14px;padding:13px;margin-bottom:10px;box-shadow:var(--sh)}
 .emp.hide{display:none}
 .emp:has(.on[data-st="Đi làm"]){border-left-color:var(--go)}.emp:has(.on[data-st="Phép năm"]){border-left-color:var(--lv)}
-.emp:has(.on[data-st="Không phép"]){border-left-color:var(--ab)}.emp:has(.on[data-st="Nghỉ bảo hiểm"]){border-left-color:var(--in)}.emp:has(.on[data-st="Thôi việc"]){border-left-color:var(--tv)}.emp:has(.on[data-st="Nghỉ cuối tuần"]){border-left-color:var(--wk)}
+.emp:has(.on[data-st="Không phép"]){border-left-color:var(--ab)}.emp:has(.on[data-st="Nghỉ bảo hiểm"]){border-left-color:var(--in)}.emp:has(.on[data-st="Thôi việc"]){border-left-color:var(--tv)}.emp:has(.on[data-st="Nghỉ cuối tuần"]){border-left-color:var(--wk)}.emp:has(.on[data-st="Nghỉ lễ"]){border-left-color:var(--hl)}
 .emp .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .emp .nm{font-weight:600}.emp .id{font-size:12px;color:var(--mut);margin-left:4px}
 .emp .tag{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--mut)}
@@ -68,7 +68,7 @@ button.chl{cursor:pointer;font-family:inherit;color:inherit}button.chl:hover{bor
 .sts button{padding:10px 2px;font-size:13px;font-weight:500;border:1.5px solid var(--line);border-radius:11px;background:var(--card);color:var(--txt);line-height:1.15;transition:.12s}
 .sts button.on{color:#fff;font-weight:700;box-shadow:0 6px 14px -8px rgba(0,0,0,.5)}
 .sts button.on[data-st="Đi làm"]{background:var(--go);border-color:var(--go)}.sts button.on[data-st="Phép năm"]{background:var(--lv);border-color:var(--lv)}
-.sts button.on[data-st="Không phép"]{background:var(--ab);border-color:var(--ab)}.sts button.on[data-st="Nghỉ bảo hiểm"]{background:var(--in);border-color:var(--in)}.sts button.on[data-st="Thôi việc"]{background:var(--tv);border-color:var(--tv)}.sts button.on[data-st="Nghỉ cuối tuần"]{background:var(--wk);border-color:var(--wk)}
+.sts button.on[data-st="Không phép"]{background:var(--ab);border-color:var(--ab)}.sts button.on[data-st="Nghỉ bảo hiểm"]{background:var(--in);border-color:var(--in)}.sts button.on[data-st="Thôi việc"]{background:var(--tv);border-color:var(--tv)}.sts button.on[data-st="Nghỉ cuối tuần"]{background:var(--wk);border-color:var(--wk)}.sts button.on[data-st="Nghỉ lễ"]{background:var(--hl);border-color:var(--hl)}
 .sts button:disabled,.rs button:disabled{opacity:.55}
 .rs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.rs button{padding:8px 13px;border:1.5px solid var(--line);background:var(--card);border-radius:99px;font-size:14px;color:var(--txt)}
 .rs button.on{background:var(--selbg);border-color:var(--pri);color:var(--pri);font-weight:700}
@@ -110,6 +110,8 @@ tr.tot td{font-weight:700;background:var(--th);position:sticky;bottom:0}
 .p3{background:color-mix(in srgb,var(--in) 18%,transparent);color:color-mix(in srgb,var(--in) 78%,var(--txt))}
 .p4{background:var(--soft);color:var(--mut)}
 .p6{background:color-mix(in srgb,var(--wk) 17%,transparent);color:color-mix(in srgb,var(--wk) 78%,var(--txt))}
+.hnote{margin:4px 0 6px;padding:5px 10px;border-radius:9px;font-size:12px;font-weight:600;background:color-mix(in srgb,var(--hl) 15%,transparent);color:color-mix(in srgb,var(--hl) 80%,var(--txt))}.hnote.wk{background:color-mix(in srgb,var(--wk) 15%,transparent);color:color-mix(in srgb,var(--wk) 80%,var(--txt))}
+.p7{background:color-mix(in srgb,var(--hl) 17%,transparent);color:color-mix(in srgb,var(--hl) 78%,var(--txt))}
 .p5{background:color-mix(in srgb,var(--tv) 17%,transparent);color:color-mix(in srgb,var(--tv) 78%,var(--txt))}
 .rp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:14px}
 .rpc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:12px;min-width:0}
@@ -382,6 +384,7 @@ body[data-tab="rep"] main{padding-bottom:16px}
     </div>
     <div class="card"><h3>Báo cáo theo Line</h3><div class="tw" id="tLine"></div></div>
     <div class="card"><h3>Báo cáo theo ngày</h3><div class="tw" style="max-height:68vh" id="tDay"></div></div>
+    <div class="card hide" id="cHW"><h3>Đi làm ngày lễ / ngày nghỉ hằng tuần (để tính lương làm thêm)</h3><div class="tw" style="max-height:50vh" id="tHW"></div></div>
   </section>
       <section id="t4" class="hide">
     <div class="rdbar"><button class="q" id="dPrev">‹</button><input type="date" id="rDate"><button class="q" id="dNext">›</button><button class="q" id="dToday">Hôm nay</button><button class="q" id="dCopy" title="Sao chép ảnh báo cáo để dán vào Zalo / email">Sao chép ảnh</button><button class="q" id="dImg" title="Tải ảnh báo cáo (PNG)">Lưu ảnh</button></div>
@@ -402,7 +405,7 @@ body[data-tab="rep"] main{padding-bottom:16px}
         <input type="search" id="sq" class="grow" placeholder="Tìm tên, ID, Bộ phận, Line, Công việc">
         <div class="seg2"><button class="q on" data-h="">Cả hai ca</button><button class="q" data-h="Day">Ca ngày</button><button class="q" data-h="Night">Ca đêm</button></div>
       </div>
-      <div class="row hide" id="sf" style="margin-top:12px"><button class="q on" data-f="">Tất cả</button><button class="q" data-f="Đi làm">Đi làm</button><button class="q" data-f="Phép năm">Nghỉ có lý do</button><button class="q" data-f="Không phép">Không phép</button><button class="q" data-f="Nghỉ bảo hiểm">Bảo hiểm</button><button class="q" data-f="Thôi việc">Thôi việc</button><button class="q" data-f="Nghỉ cuối tuần">Cuối tuần</button><button class="q" data-f="Chưa điểm danh">Chưa điểm danh</button></div>
+      <div class="row hide" id="sf" style="margin-top:12px"><button class="q on" data-f="">Tất cả</button><button class="q" data-f="Đi làm">Đi làm</button><button class="q" data-f="Phép năm">Nghỉ có lý do</button><button class="q" data-f="Không phép">Không phép</button><button class="q" data-f="Nghỉ bảo hiểm">Bảo hiểm</button><button class="q" data-f="Thôi việc">Thôi việc</button><button class="q" data-f="Nghỉ cuối tuần">Cuối tuần</button><button class="q" data-f="Nghỉ lễ">Nghỉ lễ</button><button class="q" data-f="Chưa điểm danh">Chưa điểm danh</button></div>
       <div class="row hide" id="lvy" style="margin-top:12px"><button class="q" id="yPrev">‹</button><b id="yTxt"></b><button class="q" id="yNext">›</button><span class="mut">Số ngày "Phép năm" đã dùng theo từng tháng, tính từ dữ liệu điểm danh</span></div>
       <div class="row" id="sk" style="margin-top:12px"></div></div>
       <div id="sMsg"></div><div class="card"><div class="hd2"><div class="mut" id="scnt"></div><button class="q" id="dl" title="Tải xuống nội dung đang xem (Excel)"><svg class="ic" viewBox="0 0 24 24" style="width:14px;height:14px;vertical-align:-2px"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg> Tải xuống</button></div><div class="tw" style="max-height:68vh" id="tStaff"></div></div>
@@ -449,14 +452,17 @@ window.onAuth = u => {
 </script>
 <script>
 (function(){
-const ST=["Đi làm","Phép năm","Không phép","Nghỉ bảo hiểm","Thôi việc","Nghỉ cuối tuần"], COL=["#1e9e5a","#2f6fd6","#d63a3a","#e08a00","#7c3aed","#0891b2"];
+const ST=["Đi làm","Phép năm","Không phép","Nghỉ bảo hiểm","Thôi việc","Nghỉ cuối tuần","Nghỉ lễ"], COL=["#1e9e5a","#2f6fd6","#d63a3a","#e08a00","#7c3aed","#0891b2","#64748b"];
+/* Cột/biểu đồ "Nghỉ lễ" chỉ hiện khi trong khoảng đang xem có ngày lễ */
+const SX=()=>ST.filter(s=>s!=="Nghỉ lễ"||(typeof D!=="undefined"&&D&&D.byStatus&&D.byStatus["Nghỉ lễ"]>0));
+const NOH=o=>ST.reduce((a,s)=>a+(s==="Nghỉ lễ"?0:(o[s]||0)),0);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LB={"Phép năm":"Nghỉ có lý do"}, lb=s=>LB[s]||s;
 const pct=x=>(x*100).toFixed(1)+"%";
 const ttl=t=>{ t=String(t==null?"":t); if(!/\r?\n/.test(t)){ const m=t.match(/^(.*[\u3131-\uD79D]\S*)\s+([A-Za-z\u00C0-\u1EF9].*)$/); if(m) t=m[1]+"\n"+m[2]; } return esc(t).replace(/\r?\n/g,"<br>"); };
 const av=n=>{const w=String(n||"").trim().split(/\s+/);return `<span class="nm"><i class="av">${esc((w[w.length-1]||"?")[0])}</i><b>${esc(n)}</b></span>`};
-const bdg=s=>`<span class="pill p${({"Đi làm":0,"Phép năm":1,"Không phép":2,"Nghỉ bảo hiểm":3,"Thôi việc":5,"Nghỉ cuối tuần":6})[s]||0}">${esc(lb(s))}</span>`;
+const bdg=s=>`<span class="pill p${({"Đi làm":0,"Phép năm":1,"Không phép":2,"Nghỉ bảo hiểm":3,"Thôi việc":5,"Nghỉ cuối tuần":6,"Nghỉ lễ":7})[s]||0}">${esc(lb(s))}</span>`;
 if(window.Chart){Chart.defaults.font.family='"Be Vietnam Pro",-apple-system,"Segoe UI",Arial,sans-serif';Chart.defaults.plugins.legend.position="bottom";Chart.defaults.plugins.legend.labels.usePointStyle=true;Chart.defaults.font.size=11;Chart.defaults.plugins.legend.labels.boxWidth=8;Chart.defaults.plugins.legend.labels.padding=8;}
 let U=null,D=null,charts={},aSt="",shown=300,timer=null;
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return null}};
@@ -492,15 +498,15 @@ function tbl(cols,rows,cls){
   return `<table><thead><tr>${cols.map(c=>`<th class="${c.n?"n":""}">${esc(c.h).replace(/\n/g,"<br>")}</th>`).join("")}</tr></thead><tbody>${
    rows.map(r=>`<tr>${cols.map(c=>`<td class="${c.n?"n":""} ${c.cls?c.cls(r):""}">${c.f?c.f(r):esc(r[c.k])}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${cols.length}" class="mut">Không có dữ liệu</td></tr>`}</tbody></table>`;
 }
-function grpCols(label,key){ return [{h:label,k:key}].concat(ST.map(s=>({h:lb(s),k:s,n:1,f:r=>r[s]||0})),[{h:"Tỷ lệ đi làm",n:1,f:r=>pct(r.rate)}]); }
+function grpCols(label,key){ return [{h:label,k:key}].concat(SX().map(s=>({h:lb(s),k:s,n:1,f:r=>r[s]||0})),[{h:"Tỷ lệ đi làm",n:1,f:r=>pct(r.rate)}]); }
 function byMonth(){
   const m={}; D.byDay.forEach(d=>{ const k=d.date.slice(0,7); m[k]=m[k]||{month:k.split("-").reverse().join("/")}; ST.forEach(s=>m[k][s]=(m[k][s]||0)+(d[s]||0)); });
-  return Object.keys(m).sort().map(k=>{ const o=m[k],t=ST.reduce((a,s)=>a+o[s],0); o.rate=t?o["Đi làm"]/t:0; return o; });
+  return Object.keys(m).sort().map(k=>{ const o=m[k],t=NOH(o); o.rate=t?o["Đi làm"]/t:0; return o; });
 }
 function mk(id,cfg){ if(charts[id]) charts[id].destroy(); charts[id]=new Chart($(id),cfg); }
 /* Biểu đồ "Theo ngày": luôn đủ 7 ngày kết thúc ở ngày "đến", kèm đường tỷ lệ đi làm */
 let WK=null;
-const stack=(labels,rows)=>({type:"bar",data:{labels,datasets:ST.map((s,i)=>({label:lb(s),data:rows.map(r=>r[s]),backgroundColor:COL[i]}))}});
+const stack=(labels,rows)=>({type:"bar",data:{labels,datasets:SX().map(s=>({label:lb(s),data:rows.map(r=>r[s]||0),backgroundColor:COL[ST.indexOf(s)]}))}});
 function renderWeek(){
   const to=$("to").value||D.to, src=(WK&&WK.k===to)?WK.d.byDay:D.byDay, m={}; src.forEach(d=>m[d.date]=d);
   const dn=["CN","T2","T3","T4","T5","T6","T7"], rows=[], lab=[];
@@ -508,7 +514,7 @@ function renderWeek(){
     rows.push(r); lab.push(dn[x.getDay()]+" "+k.slice(8)+"/"+k.slice(5,7)); }
   const o=stack(lab,rows);
   o.data.datasets.push({type:"line",label:"Tỷ lệ đi làm %",yAxisID:"y1",borderColor:cv("--txt"),backgroundColor:cv("--txt"),borderWidth:2,pointRadius:3,tension:.25,spanGaps:false,
-    data:rows.map(r=>{ const t=ST.reduce((a,s)=>a+(r[s]||0),0); return t?Math.round((r["Đi làm"]||0)*1000/t)/10:null; })});
+    data:rows.map(r=>{ const t=NOH(r); return t?Math.round((r["Đi làm"]||0)*1000/t)/10:null; })});
   o.data.datasets.forEach(ds2=>{ if(ds2.type!=="line") ds2.data=ds2.data.map(v=>v||0); });
   o.options={maintainAspectRatio:false,scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true},y1:{position:"right",min:0,max:100,grid:{drawOnChartArea:false},ticks:{callback:v=>v+"%"}}}};
   mk("c1",o);
@@ -522,14 +528,17 @@ function render(){
   thm();
   const b=D.byStatus,multi=D.from!==D.to,u=multi?" (lượt)":"";
   const k=[["Tổng nhân sự",D.totalStaff,"#1F4E78"],["Đi làm"+u,b["Đi làm"],COL[0]],["Nghỉ có lý do"+u,b["Phép năm"],COL[1]],["Không phép"+u,b["Không phép"],COL[2]],["Nghỉ bảo hiểm"+u,b["Nghỉ bảo hiểm"],COL[3]],["Thôi việc"+u,b["Thôi việc"]||0,COL[4]],["Nghỉ cuối tuần"+u,b["Nghỉ cuối tuần"]||0,COL[5]],["Tỷ lệ đi làm",pct(D.attendanceRate),COL[0]],["Tổng lượt điểm danh",D.totalRecords,"#6b7785"]];
+  if(b["Nghỉ lễ"]) k.splice(7,0,["Nghỉ lễ"+u,b["Nghỉ lễ"],"#e11d48"]);
   $("kpis").innerHTML=k.map(x=>`<div class="kpi" style="--c:${x[2]}"><b>${x[1]}</b><span>${esc(x[0])}</span></div>`).join("");
   renderWeek();
   const o2=stack(D.byLine.map(l=>l.line),D.byLine); o2.options={indexAxis:"y",maintainAspectRatio:false,scales:{x:{stacked:true},y:{stacked:true}}};
   $("c2w").style.height=Math.max(120,D.byLine.length*22+50)+"px"; mk("c2",o2);
-  mk("c3",{type:"doughnut",data:{labels:ST.map(lb),datasets:[{data:ST.map(s=>b[s]),backgroundColor:COL,borderWidth:3,borderColor:cv("--card")}]},options:{maintainAspectRatio:false,cutout:"66%"}});
+  mk("c3",{type:"doughnut",data:{labels:SX().map(lb),datasets:[{data:SX().map(s=>b[s]||0),backgroundColor:SX().map(s=>COL[ST.indexOf(s)]),borderWidth:3,borderColor:cv("--card")}]},options:{maintainAspectRatio:false,cutout:"66%"}});
   $("tLine").innerHTML=tbl(grpCols("Line","line"),D.byLine);
   $("tShift").innerHTML=tbl(grpCols("Ca","shift"),D.byShift);
   $("tMonth").innerHTML=tbl(grpCols("Tháng","month"),byMonth());
+  const hw=D.holidayWork||[]; $("cHW").classList.toggle("hide",!hw.length);
+  $("tHW").innerHTML=hw.length?tbl([{h:"Ngày",f:r=>r.date.split("-").reverse().join("/")},{h:"Ca",f:r=>r.shift==="Night"?"Đêm":"Ngày"},{h:"Line",k:"line"},{h:"ID",k:"id"},{h:"Họ tên",f:r=>av(r.name)},{h:"Loại",k:"type"}],hw.slice().sort((x,y)=>y.date.localeCompare(x.date)||String(x.line).localeCompare(String(y.line)))):"";
   $("tDay").innerHTML=tbl(grpCols("Ngày","date"),D.byDay.slice().reverse().map(d=>Object.assign({},d,{date:d.date.split("-").reverse().join("/")})));
   renderAbs(); renderMix();
 }
@@ -542,10 +551,11 @@ function renderAbs(){
 }
 function exportXls(){
   if(!D) return; const wb=XLSX.utils.book_new(), add=(n,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),n);
-  const grp=(key,label,rows)=>rows.map(r=>{const o={};o[label]=r[key];ST.forEach(s=>o[lb(s)]=r[s]);o["Tỷ lệ đi làm (%)"]=+(r.rate*100).toFixed(1);return o;});
+  const grp=(key,label,rows)=>rows.map(r=>{const o={};o[label]=r[key];SX().forEach(s=>o[lb(s)]=r[s]||0);o["Tỷ lệ đi làm (%)"]=+(r.rate*100).toFixed(1);return o;});
   add("Tổng hợp",[["Từ ngày",D.from],["Đến ngày",D.to],["Tổng nhân sự",D.totalStaff],["Tổng lượt điểm danh",D.totalRecords]].concat(ST.map(s=>[lb(s),D.byStatus[s]]),[["Tỷ lệ đi làm (%)",+(D.attendanceRate*100).toFixed(1)]]).map(r=>({"Chỉ tiêu":r[0],"Giá trị":r[1]})));
   add("Theo Line",grp("line","Line",D.byLine)); add("Theo ca",grp("shift","Ca",D.byShift));
   add("Theo ngày",grp("date","Ngày",D.byDay)); add("Theo tháng",grp("month","Tháng",byMonth()));
+  if((D.holidayWork||[]).length) add("Đi làm ngày nghỉ",D.holidayWork.map(h=>({"Ngày":h.date,"Ca":h.shift,"Line":h.line,"ID":h.id,"Họ tên":h.name,"Loại":h.type})));
   add("Người nghỉ",D.absences.map(a=>({"Ngày":a.date,"Ca":a.shift,"Line":a.line,"ID":a.id,"Họ tên":a.name,"Trạng thái":a.status,"Lý do":a.reason})));
   add("Quỹ phép",D.leaveBalances.map(e=>({"ID":e.id,"Họ tên":e.name,"Line":e.line,"Phép năm":e.leave,"Còn lại":e.left})));
   XLSX.writeFile(wb,`BaoCao_DiemDanh_${D.from}_${D.to}.xlsx`);
@@ -575,9 +585,11 @@ function renderReport(){
       return l.map((r,i)=>`<tr>${i?"":`<td class="dp" rowspan="${l.length}">${esc(dp)}</td>`}<td class="l">${ttl(r.title)}</td>${cells(r)}</tr>`).join("")+`<tr class="sub"><td colspan="2" style="text-align:right">Sub Total</td>${cells(sum(l))}</tr>`;}).join("");
     const t=sum(rows), ab=S.absent.slice().sort((a,b)=>a.dept.localeCompare(b.dept));
     return `<div class="rpc"><div class="rh ${sh==="Day"?"d":"n"}"><b>Ngày: ${dm}</b><span class="bd">${t.present}/${t.po} · ${t.po?Math.round(t.present*100/t.po):0}%${S.none?` · chưa ĐD ${S.none}`:""}</span><span class="sp">${sh==="Day"?"CA NGÀY":"CA ĐÊM"}</span></div>
+    ${S.holiday?`<div class="hnote">🎌 Nghỉ lễ: ${esc(S.holiday)} · chỉ tính người đi làm vào PO</div>`:S.weekendOff?`<div class="hnote wk">Ngày nghỉ hằng tuần · chỉ tính người đi làm vào PO</div>`:""}
     <div class="tw"><table class="rt"><thead><tr><th rowspan="2">부서<br>Bộ phận</th><th rowspan="2">업무<br>Công việc</th><th rowspan="2">정원<br>TO</th><th rowspan="2">현원<br>PO</th><th rowspan="2">과부족<br>Chênh lệch</th><th rowspan="2">출근<br>Đi làm</th><th rowspan="2">출근율<br>Tỷ lệ</th><th colspan="2">결근 Vắng</th><th rowspan="2">신입<br>Người mới</th><th rowspan="2">퇴사<br>Thôi việc TV</th></tr><tr><th>연차<br>Nghỉ phép</th><th>무단결근<br>Nghỉ không lý do</th></tr></thead><tbody>${body||'<tr><td colspan="11" class="mut">Không có nhân viên</td></tr>'}<tr class="gr"><td colspan="2" style="text-align:right">GRAND TOTAL</td>${cells(t)}</tr></tbody></table></div>
+    ${(S.otWork&&S.otWork.length)?`<div class="rh" style="background:#e11d48;margin:8px 0 4px;padding:4px 10px"><b style="font-size:12px">Đi làm ${S.holiday?"ngày lễ":"ngày nghỉ"} (tính lương làm thêm) · ${S.otWork.length} người</b></div><div class="tw abl">${tbl([{h:"부서\nBộ phận",k:"dept"},{h:"ID",k:"id"},{h:"이름\nTên",f:r=>`<b>${esc(r.name)}</b>`},{h:"업무\nCông việc",k:"title"},{h:"구분\nLoại",k:"type"}],S.otWork)}</div>`:""}
     <div class="rh" style="background:#2f7be0;margin:8px 0 4px;padding:4px 10px"><b style="font-size:12px">Danh sách nhân viên vắng mặt (${sh==="Day"?"Ca ngày":"Ca đêm"}) · ${ab.length} người</b></div>
-    <div class="tw abl">${tbl([{h:"부서\nBộ phận",k:"dept"},{h:"ID",k:"id"},{h:"이름\nTên",f:r=>`<b>${esc(r.name)}</b>`},{h:"업무\nCông việc",k:"title"},{h:"사유\nLý do nghỉ",f:r=>`<span class="neg">${esc(r.reason||"Chưa có lý do")}</span> <span class="mut">(${esc(lb(r.status))})</span>`},{h:"일수\nSố ngày",f:r=>r.days>1?`${r.days} ngày<br><span class="mut" style="font-size:10px">${r.from.slice(8)}/${r.from.slice(5,7)}→${sd.slice(8)}/${sd.slice(5,7)}</span>`:"1 ngày"}],ab)}</div></div>`;
+    <div class="tw abl">${tbl([{h:"부서\nBộ phận",k:"dept"},{h:"ID",k:"id"},{h:"이름\nTên",f:r=>`<b>${esc(r.name)}</b>`},{h:"업무\nCông việc",k:"title"},{h:"사유\nLý do nghỉ",f:r=>`<span class="neg">${esc(r.reason||"Chưa có lý do")}</span> <span class="mut">(${esc(lb(r.status))})</span>`},{h:"일수\nSố ngày",f:r=>r.days>1?(e=>`${r.days} ngày<br><span class="mut" style="font-size:10px">${r.from.slice(8)}/${r.from.slice(5,7)}→${e.slice(8)}/${e.slice(5,7)}</span>`)(r.to||sd):"1 ngày"}],ab)}</div></div>`;
   }).join("");
   fitReport(); setTimeout(fitReport,150);
 }
@@ -591,11 +603,11 @@ async function loadStaff(){
 function renderStaff(){
   if(!SF) return; const q=$("sq").value.trim().toLowerCase(), today=sMode==="today";
   $("sf").classList.toggle("hide",!today); $("lvy").classList.toggle("hide",sMode!=="leave"); if(sMode==="leave") return renderLeave(q);
-  const lab=e=>e.today||"Chưa điểm danh", sc={"Đi làm":"s0","Phép năm":"s1","Không phép":"s2","Nghỉ bảo hiểm":"s3","Thôi việc":"s5","Nghỉ cuối tuần":"s6","Chưa điểm danh":"s4"};
+  const lab=e=>e.today||"Chưa điểm danh", sc={"Đi làm":"s0","Phép năm":"s1","Không phép":"s2","Nghỉ bảo hiểm":"s3","Thôi việc":"s5","Nghỉ cuối tuần":"s6","Nghỉ lễ":"s7","Chưa điểm danh":"s4"};
   const base=SF.staff.filter(e=>(!sSh||e.shift===sSh)&&(!q||(e.name+" "+e.id+" "+e.dept+" "+e.line+" "+e.job+" "+e.title).toLowerCase().indexOf(q)>=0));
   const L=today?base.filter(e=>!sFl||lab(e)===sFl):base;
   const cnt=(k,f)=>base.filter(e=>f(e)).length;
-  const chips=today?["Đi làm","Phép năm","Không phép","Nghỉ bảo hiểm","Thôi việc","Nghỉ cuối tuần","Chưa điểm danh"].map(x=>[x,cnt(0,e=>lab(e)===x)])
+  const chips=today?["Đi làm","Phép năm","Không phép","Nghỉ bảo hiểm","Thôi việc","Nghỉ cuối tuần","Nghỉ lễ","Chưa điểm danh"].filter(x=>x!=="Nghỉ lễ"||cnt(0,e=>lab(e)===x)>0).map(x=>[x,cnt(0,e=>lab(e)===x)])
     :[["Tổng nhân lực",base.length],["Ca ngày",cnt(0,e=>e.shift==="Day")],["Ca đêm",cnt(0,e=>e.shift==="Night")],["Direct",cnt(0,e=>/^direct/i.test(e.pos))],["Indirect",cnt(0,e=>/^indirect/i.test(e.pos))]];
   $("sk").innerHTML=chips.map(c=>`<span class="q">${esc(lb(c[0]))}: <b>${c[1]}</b></span>`).join("");
   $("scnt").textContent=(today?"Nhân lực hôm nay "+SF.date.split("-").reverse().join("/")+" · ":"Nhân lực tổng thể · ")+L.length+" người";
@@ -734,9 +746,9 @@ window.Dash={start:u=>{U=u;setRange("today");startTimer()},staff:loadStaff,fit:f
 <script>
 (function(){
 
-const STATUSES = ["Đi làm","Phép năm","Không phép","Thôi việc","Nghỉ cuối tuần"];
-const SHORT = {"Đi làm":"Đi làm","Phép năm":"Nghỉ có lý do","Không phép":"Không phép","Nghỉ bảo hiểm":"Bảo hiểm","Thôi việc":"Thôi việc","Nghỉ cuối tuần":"Cuối tuần"};
-let REASONS = [], FIXED = {}, HALF = "", ONLY = {}, SONLY = {}, OFFDAY = true;
+const STATUSES = ["Đi làm","Phép năm","Không phép","Thôi việc","Nghỉ cuối tuần","Nghỉ lễ"];
+const SHORT = {"Đi làm":"Đi làm","Phép năm":"Nghỉ có lý do","Không phép":"Không phép","Nghỉ bảo hiểm":"Bảo hiểm","Thôi việc":"Thôi việc","Nghỉ lễ":"Nghỉ lễ","Nghỉ cuối tuần":"Cuối tuần"};
+let REASONS = [], FIXED = {}, HALF = "", ONLY = {}, SONLY = {}, OFFDAY = true, HOLI = "";
 const S = { user:null, lines:[], shift:"Day", staff:[], line:"", date:"", busy:false };
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -797,7 +809,7 @@ async function openRoster(){
     if(!S.line) throw new Error("Chưa chọn Line");
     if(!S.date) throw new Error("Chưa chọn ngày");
     const r = await api("roster",{line:S.line,date:S.date,shift:S.shift});
-    REASONS=r.reasons; FIXED=r.fixedReason; HALF=r.halfReason||""; ONLY=r.onlyWith||{}; SONLY=Object.assign({},r.uiOnly||{},r.statusOnly||{}); OFFDAY=r.offDay!==false;
+    REASONS=r.reasons; FIXED=r.fixedReason; HALF=r.halfReason||""; ONLY=r.onlyWith||{}; SONLY=Object.assign({},r.uiOnly||{},r.statusOnly||{}); OFFDAY=r.offDay!==false; HOLI=r.holiday||"";
     S.staff = r.staff.map(s=>Object.assign({orig:{status:s.status,reason:s.reason}},s));
     store("att_line",S.line);
     renderRoster(); show("roster");
@@ -837,10 +849,10 @@ function ric(r){
 function cardHtml(s){
   const dis = s.locked ? "disabled" : "";
   const disSt = (s.locked||s.fillReason) ? "disabled" : "";
-  const SL = STATUSES.filter(st=>st!=="Nghỉ cuối tuần"||OFFDAY);
+  const SL = STATUSES.filter(st=>(st!=="Nghỉ cuối tuần"||(OFFDAY&&!HOLI))&&(st!=="Nghỉ lễ"||HOLI));
   const btns = SL.map(st=>`<button ${disSt} data-st="${esc(st)}" class="${s.status===st?"on":""}">${esc(SHORT[st])}</button>`).join("");
   let sel="";
-  if(s.status && s.status!=="Đi làm"){
+  if(s.status && s.status!=="Đi làm" && s.status!=="Nghỉ lễ"){
     sel = `<div class="rl">${BULB}Lý do vắng (có thể bổ sung sau)</div><div class="rs">` + reasonList(s.status).map(r=>`<button ${dis} data-reason="${esc(r)}" class="${r===s.reason?"on":""}">${ric(r)}<span>${esc(r)}</span></button>`).join("") + `</div>`;
     if(s.status==="Phép năm" && !s.locked && !s.fillReason && s.reason!==HALF){
       const dur=s.dur||1, fr=s.from||S.date, to=s.to||fr, fd=x=>x.split("-").reverse().join("/");
@@ -855,12 +867,14 @@ function renderRoster(){
   $("rTitle").textContent = "Line " + S.line;
   $("rSub").textContent = S.date.split("-").reverse().join("/") + " · " + (S.shift==="Day"?"Ca ngày":"Ca đêm") + " · " + S.staff.length + " người";
   $("list").innerHTML = S.staff.map(s=>`<div class="emp" data-id="${esc(s.id)}">${cardHtml(s)}</div>`).join("");
-  $("q").value=""; msg($("msgs"),"ok",""); updateSummary();
+  $("q").value=""; msg($("msgs"),"ok","");
+  if(HOLI) msg($("msgs"),"warn","Ngày này là ngày nghỉ lễ: "+HOLI+". Mọi người đã được ghi \"Nghỉ lễ\". Ai đi làm thì chọn \"Đi làm\" (được tính lương làm thêm ngày lễ).");
+  updateSummary();
 }
 function updateSummary(){
   const c={}; STATUSES.forEach(s=>c[s]=0); let none=0, todo=0; const hh=HALF?S.staff.filter(x=>x.status==="Phép năm"&&x.reason===HALF).length:0;
   S.staff.forEach(s=>{ if(s.status) c[s.status]++; else none++; if(!s.locked && !s.status) todo++; });
-  $("chips").innerHTML = STATUSES.map(s=>`<span class="chip">${esc(SHORT[s])}<b>${c[s]}</b>${s==="Phép năm"&&hh?`<i class="hh">${hh}×½</i>`:""}</span>`).join("") + `<span class="chip">Chưa chọn<b>${none}</b></span>`;
+  $("chips").innerHTML = STATUSES.filter(s=>s!=="Nghỉ lễ"||HOLI).map(s=>`<span class="chip">${esc(SHORT[s])}<b>${c[s]}</b>${s==="Phép năm"&&hh?`<i class="hh">${hh}×½</i>`:""}</span>`).join("") + `<span class="chip">Chưa chọn<b>${none}</b></span>`;
   const sendable = S.staff.filter(s=>!s.locked);
   $("left").textContent = todo? `Còn ${todo} người chưa chọn trạng thái` : (sendable.length? `Sẵn sàng gửi ${sendable.length} người` : "Không có gì để gửi");
   $("submitBtn").disabled = S.busy || todo>0 || !sendable.length;
