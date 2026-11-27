@@ -489,7 +489,7 @@ function setRange(r){
 async function load(){
   $("msg").innerHTML="";
   { const on=document.querySelector("[data-r].on"); if(on&&on.dataset.r==="today"){ $("from").value=$("to").value=ds(new Date()); } }
-  try{ D=await api("dashboard",{from:$("from").value,to:$("to").value}); shown=300; render(); loadDone(); loadWeek(); $("upd").textContent="· cập nhật "+new Date().toLocaleTimeString("vi-VN"); }
+  try{ D=await api("dashboard",{from:$("from").value,to:$("to").value}); shown=300; render(); loadDone(); loadWeek(); setTimeout(prefetchReport,1500); $("upd").textContent="· cập nhật "+new Date().toLocaleTimeString("vi-VN"); }
   catch(e){ $("msg").innerHTML=`<div class="err">${esc(e.message)}</div>`; }
 }
 function startTimer(){ clearInterval(timer); timer=setInterval(()=>{ if($("auto").checked&&!document.hidden&&U){ const tb=document.body.dataset.tab; if(tb==="rep"){load(); if(!$("t4").classList.contains("hide")) loadReport();} if(tb==="hr") loadStaff(); } },60000); }
@@ -566,11 +566,21 @@ document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{document.querySe
 document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{aSt=b.dataset.s;document.querySelectorAll("[data-s]").forEach(x=>x.classList.toggle("on",x===b));shown=300;renderAbs()});
 $("aq").oninput=()=>{shown=300;renderAbs()}; $("more").onclick=()=>{shown+=300;renderAbs()};
 let R=null;
+// Báo cáo hiện ngay bản đã tải trước đó (nếu có), rồi cập nhật ngầm. Bản dưới 20 giây thì không tải lại.
+const RC={};
 async function loadReport(){
   if(!$("rDate").value) $("rDate").value=ds(new Date());
+  const d=$("rDate").value, c=RC[d];
   $("rMsg").innerHTML="";
-  try{ R=await api("report",{date:$("rDate").value}); renderReport(); }
+  if(c){ R=c.data; renderReport(); if(Date.now()-c.t<20000) return; $("rMsg").innerHTML='<div class="mut" style="font-size:12px;padding:2px 6px">Đang cập nhật…</div>'; }
+  try{ const r=await api("report",{date:d}); RC[d]={t:Date.now(),data:r}; if($("rDate").value===d){ R=r; renderReport(); } $("rMsg").innerHTML=""; }
   catch(e){ $("rMsg").innerHTML=`<div class="err">${esc(e.message)}</div>`; }
+}
+// Tải sẵn báo cáo ở nền khi đang xem Tổng quan để chuyển tab là có ngay
+function prefetchReport(){
+  const d=$("rDate").value||ds(new Date());
+  if(RC[d]&&Date.now()-RC[d].t<20000) return;
+  api("report",{date:d}).then(r=>{RC[d]={t:Date.now(),data:r}}).catch(()=>{});
 }
 function shiftDate(n){ const d=new Date($("rDate").value+"T00:00:00"); d.setDate(d.getDate()+n); $("rDate").value=ds(d); loadReport(); }
 function renderReport(){
