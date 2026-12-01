@@ -802,6 +802,15 @@ const XW=(function(){
 
 /* Dựng 2 sheet (Ca ngày, Ca đêm) giống trang báo cáo: màu, gộp ô, tiêu đề 2 dòng, Sub Total / Grand Total, danh sách vắng mặt */
 function reportSheets(R,lb){
+  const mk=(pad)=>reportBlocks(R,lb,pad);
+  const a=mk(0), padTo=Math.max(...a.map(b=>b.tEnd)), B=mk(padTo);
+  const NC=11, GAP=1, n=Math.max(...B.map(b=>b.rows.length)), rows=[], heights={}, merges=[];
+  for(let i=0;i<n;i++){ let row=[]; B.forEach((b,k)=>{ const x=b.rows[i]||new Array(NC).fill(null); row=row.concat(x); if(k<B.length-1) row=row.concat(new Array(GAP).fill(null)); }); rows.push(row); heights[i]=Math.max(...B.map(b=>b.heights[i]||0))||undefined; }
+  B.forEach((b,k)=>{ const off=k*(NC+GAP); b.merges.forEach(m=>merges.push(XW.colL(m[1]+off)+(m[0]+1)+":"+XW.colL(m[3]+off)+(m[2]+1))); });
+  const cols=[]; B.forEach((b,k)=>{ b.cols.forEach(w=>cols.push(w)); if(k<B.length-1) cols.push(2.5); });
+  return [{name:"Báo cáo",rows,merges,cols,heights}];
+}
+function reportBlocks(R,lb,padRows){
   const nl=t=>{ t=String(t==null?"":t); if(!/\r?\n/.test(t)){ const m=t.match(/^(.*[ㄱ-힝]\S*)\s+([A-Za-zÀ-ỹ].*)$/); if(m) t=m[1]+"\n"+m[2]; } return t.replace(/\r\n/g,"\n"); };
   const sum=l=>l.reduce((a,r)=>{["to","po","present","pn","kp","nw","tv"].forEach(k=>a[k]+=r[k]||0);return a},{to:0,po:0,present:0,pn:0,kp:0,nw:0,tv:0});
   const BLUE="2F6FE4", RED="DC2626", PRI="1D4ED8", SOFT="EEF2F8", JOB="E9F0FC", SUB="FCE8C4", GR="FBD699";
@@ -812,14 +821,14 @@ function reportSheets(R,lb){
     const sd=(R.shiftDates&&R.shiftDates[sh])||R.date, dm=sd.split("-").reverse().join("/");
     const rows=D.rows.slice(), depts=[...new Set(rows.map(r=>r.dept))], t=sum(rows);
     const out=[], merges=[], heights={}, blank=()=>new Array(NC).fill(null);
-    const put=(r,c,v,s,span)=>{ out[r]=out[r]||blank(); out[r][c]={v,s}; if(span){ const [rs,cs]=span; for(let i=0;i<rs;i++) for(let j=0;j<cs;j++){ if(i||j){ out[r+i]=out[r+i]||blank(); out[r+i][c+j]={v:"",s}; } } if(rs>1||cs>1) merges.push(XW.colL(c)+(r+1)+":"+XW.colL(c+cs-1)+(r+rs)); } };
+    const put=(r,c,v,s,span)=>{ out[r]=out[r]||blank(); out[r][c]={v,s}; if(span){ const [rs,cs]=span; for(let i=0;i<rs;i++) for(let j=0;j<cs;j++){ if(i||j){ out[r+i]=out[r+i]||blank(); out[r+i][c+j]={v:"",s}; } } if(rs>1||cs>1) merges.push([r,c,r+rs-1,c+cs-1]); } };
     let r=0;
     // Thanh tiêu đề
     put(r,0,"Ngày: "+dm,{b:1,sz:14,color:"FFFFFF",fill:c1,h:"left",v:"center"},[1,4]);
     put(r,4,`${t.present}/${t.po} · ${t.po?Math.round(t.present*100/t.po):0}%${D.none?` · chưa ĐD ${D.none}`:""}`,{b:1,sz:11,color:"FFFFFF",fill:c2,h:"center"},[1,5]);
     put(r,9,nm,{b:1,sz:11,color:"3B2A00",fill:"FBBF24",h:"center"},[1,2]);
     heights[r]=32; r++;
-    if(D.holiday){ put(r,0,"Nghỉ lễ: "+D.holiday+" · chỉ tính người đi làm vào PO",{b:1,sz:10,color:"92400E",fill:"FEF3C7",h:"left"},[1,NC]); heights[r]=20; r++; }
+    if(["Day","Night"].some(k=>R.shifts[k]&&R.shifts[k].holiday)){ if(D.holiday) put(r,0,"Nghỉ lễ: "+D.holiday+" · chỉ tính người đi làm vào PO",{b:1,sz:10,color:"92400E",fill:"FEF3C7",h:"left"},[1,NC]); heights[r]=20; r++; }   // giữ dòng này ở cả 2 ca để bảng thẳng hàng
     heights[r]=6; r++;
     // Tiêu đề bảng (2 dòng)
     const hs={b:1,sz:10,color:"FFFFFF",fill:BLUE,wrap:1,bdc:"FFFFFF",bd:1,h:"center",v:"center"};
@@ -849,6 +858,7 @@ function reportSheets(R,lb){
     put(r,0,"GRAND TOTAL",S({b:1,sz:11,fill:GR,h:"right",color:"92400E"}),[1,2]); line(r,t,{fill:GR,b:1}); heights[r]=24; r++;
     // Danh sách vắng mặt
     const ab=(D.absent||[]).slice().sort((a,b)=>String(a.dept).localeCompare(String(b.dept)));
+    r=Math.max(r,padRows||0); const tEnd=r;
     heights[r]=10; r++;
     put(r,0,`Danh sách nhân viên vắng mặt (${nm==="CA NGÀY"?"Ca ngày":"Ca đêm"}) · ${ab.length} người`,{b:1,sz:11,color:"FFFFFF",fill:"2F7BE0",h:"left"},[1,NC]); heights[r]=24; r++;
     const ah={b:1,sz:9,color:"1E3A8A",fill:"DCE6F8",wrap:1,bd:1,h:"center"};
@@ -864,7 +874,7 @@ function reportSheets(R,lb){
       put(r,9,multi?`${x.days} ngày\n${x.from.slice(8)}/${x.from.slice(5,7)}→${e.slice(8)}/${e.slice(5,7)}`:"1 ngày",S(Object.assign({wrap:1,sz:9},base)),[1,2]);
       heights[r]=multi?30:22; r++;
     });
-    return {name:nm==="CA NGÀY"?"Ca ngày":"Ca đêm",rows:out.map(x=>x||blank()),merges,cols,heights};
+    return {tEnd,rows:out.map(x=>x||blank()),merges,cols,heights};
   }).filter(Boolean);
 }
 
