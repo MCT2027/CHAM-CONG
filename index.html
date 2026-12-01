@@ -395,7 +395,7 @@ body[data-tab="rep"] main{padding-bottom:16px}
     <div class="card hide" id="cHW"><h3>Đi làm ngày lễ / ngày nghỉ hằng tuần (để tính lương làm thêm)</h3><div class="tw" style="max-height:50vh" id="tHW"></div></div>
   </section>
       <section id="t4" class="hide">
-    <div class="rdbar"><button class="q" id="dPrev">‹</button><input type="date" id="rDate"><button class="q" id="dNext">›</button><button class="q" id="dToday">Hôm nay</button><button class="q" id="dCopy" title="Sao chép ảnh báo cáo để dán vào Zalo / email">Sao chép ảnh</button><button class="q" id="dImg" title="Tải ảnh báo cáo (PNG)">Lưu ảnh</button></div>
+    <div class="rdbar"><button class="q" id="dPrev">‹</button><input type="date" id="rDate"><button class="q" id="dNext">›</button><button class="q" id="dToday">Hôm nay</button><button class="q" id="dCopy" title="Sao chép ảnh báo cáo để dán vào Zalo / email">Sao chép ảnh</button><button class="q" id="dXls" title="Xuất báo cáo ra Excel để gửi">Xuất Excel</button></div>
     <div id="rMsg"></div><div class="rp" id="rp"></div>
   </section>
       <section id="t2" class="hide"><div class="card">
@@ -603,7 +603,7 @@ function renderReport(){
       return l.map((r,i)=>`<tr>${i?"":`<td class="dp" rowspan="${l.length}">${esc(dp)}</td>`}<td class="l">${ttl(r.title)}</td>${cells(r)}</tr>`).join("")+`<tr class="sub"><td colspan="2" style="text-align:right">Sub Total</td>${cells(sum(l))}</tr>`;}).join("");
     const t=sum(rows), ab=S.absent.slice().sort((a,b)=>a.dept.localeCompare(b.dept));
     return `<div class="rpc"><div class="rh ${sh==="Day"?"d":"n"}"><b>Ngày: ${dm}</b><span class="bd">${t.present}/${t.po} · ${t.po?Math.round(t.present*100/t.po):0}%${S.none?` · chưa ĐD ${S.none}`:""}</span><span class="sp">${sh==="Day"?"CA NGÀY":"CA ĐÊM"}</span></div>
-    ${S.holiday?`<div class="hnote">🎌 Nghỉ lễ: ${esc(S.holiday)} · chỉ tính người đi làm vào PO</div>`:S.weekendOff?`<div class="hnote wk">Ngày nghỉ hằng tuần · chỉ tính người đi làm vào PO</div>`:""}
+    ${S.holiday?`<div class="hnote">🎌 Nghỉ lễ: ${esc(S.holiday)} · chỉ tính người đi làm vào PO</div>`:""}
     <div class="tw"><table class="rt"><thead><tr><th rowspan="2">부서<br>Bộ phận</th><th rowspan="2">업무<br>Công việc</th><th rowspan="2">정원<br>TO</th><th rowspan="2">현원<br>PO</th><th rowspan="2">과부족<br>Chênh lệch</th><th rowspan="2">출근<br>Đi làm</th><th rowspan="2">출근율<br>Tỷ lệ</th><th colspan="2">결근 Vắng</th><th rowspan="2">신입<br>Người mới</th><th rowspan="2">퇴사<br>Thôi việc TV</th></tr><tr><th>연차<br>Nghỉ phép</th><th>무단결근<br>Nghỉ không lý do</th></tr></thead><tbody>${body||'<tr><td colspan="11" class="mut">Không có nhân viên</td></tr>'}<tr class="gr"><td colspan="2" style="text-align:right">GRAND TOTAL</td>${cells(t)}</tr></tbody></table></div>
     <div class="rh" style="background:#2f7be0;margin:8px 0 4px;padding:4px 10px"><b style="font-size:12px">Danh sách nhân viên vắng mặt (${sh==="Day"?"Ca ngày":"Ca đêm"}) · ${ab.length} người</b></div>
     <div class="tw abl">${tbl([{h:"부서\nBộ phận",k:"dept"},{h:"ID",k:"id"},{h:"이름\nTên",f:r=>`<b>${esc(r.name)}</b>`},{h:"업무\nCông việc",k:"title"},{h:"사유\nLý do nghỉ",f:r=>`<span class="neg">${esc(r.reason||"Chưa có lý do")}</span> <span class="mut">(${esc(lb(r.status))})</span>`},{h:"일수\nSố ngày",f:r=>r.days>1?(e=>`${r.days} ngày<br><span class="mut" style="font-size:10px">${r.from.slice(8)}/${r.from.slice(5,7)}→${e.slice(8)}/${e.slice(5,7)}</span>`)(r.to||sd):"1 ngày"}],ab)}</div></div>`;
@@ -739,12 +739,43 @@ async function snapReport(){
   } finally { el.style.zoom=z0; }
 }
 function repNote(type,text){ $("rMsg").innerHTML=`<div class="${type}">${esc(text)}</div>`; if(type==="ok") setTimeout(()=>{ $("rMsg").innerHTML=""; },3500); }
-$("dImg").onclick=async()=>{ const b=$("dImg"); b.disabled=true;
-  try{ const blob=await snapReport(), u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download="BaoCao_DiemDanh_"+$("rDate").value+".png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); repNote("ok","Đã tải ảnh báo cáo."); }
-  catch(e){ repNote("err",e.message+". Có thể dùng Win+Shift+S để chụp màn hình."); }
-  b.disabled=false; };
+/* Xuất báo cáo ngày ra Excel: 2 sheet (Ca ngày, Ca đêm), mỗi sheet gồm bảng tổng và danh sách vắng mặt */
+function exportReportXls(){
+  if(!R||!window.XLSX){ repNote("err","Chưa có báo cáo hoặc chưa tải được thư viện Excel"); return; }
+  const wb=XLSX.utils.book_new(), flat=t=>String(t==null?"":t).replace(/\r?\n/g," ");
+  const sum=l=>l.reduce((a,r)=>{["to","po","present","pn","kp","nw","tv"].forEach(k=>a[k]+=r[k]||0);return a},{to:0,po:0,present:0,pn:0,kp:0,nw:0,tv:0});
+  const line=(a,b,g)=>[a,b,g.to||"",g.po||"",g.po-g.to?g.po-g.to:"",g.present||"",g.po?g.present/g.po:"",g.pn||"",g.kp||"",g.nw||"",g.tv||""];
+  [["Day","Ca ngày"],["Night","Ca đêm"]].forEach(([sh,nm])=>{
+    const S=R.shifts[sh]; if(!S) return;
+    const sd=(R.shiftDates&&R.shiftDates[sh])||R.date, dm=sd.split("-").reverse().join("/");
+    const rows=S.rows.slice(), depts=[...new Set(rows.map(r=>r.dept))], t=sum(rows), aoa=[];
+    aoa.push([`BÁO CÁO ĐIỂM DANH ${nm.toUpperCase()} · Ngày ${dm}`]);
+    if(S.holiday) aoa.push([`Nghỉ lễ: ${S.holiday} · chỉ tính người đi làm vào PO`]);
+    aoa.push([]);
+    aoa.push(["Bộ phận","Công việc","TO (định biên)","PO (hiện có)","Chênh lệch","Đi làm","Tỷ lệ đi làm","Nghỉ phép","Nghỉ không lý do","Người mới","Thôi việc"]);
+    const pct=[];
+    depts.forEach(dp=>{ const l=rows.filter(r=>r.dept===dp);
+      l.forEach((r,i)=>aoa.push(line(i?"":flat(dp),flat(r.title),r)));
+      aoa.push(line("","Sub Total",sum(l)));
+    });
+    aoa.push(line("","GRAND TOTAL",t));
+    const nTbl=aoa.length;
+    const ab=(S.absent||[]).slice().sort((a,b)=>String(a.dept).localeCompare(String(b.dept)));
+    aoa.push([]); aoa.push([`Danh sách nhân viên vắng mặt (${nm}) · ${ab.length} người`]);
+    aoa.push(["Bộ phận","ID","Tên","Công việc","Lý do nghỉ","Loại","Số ngày","Từ ngày","Đến ngày"]);
+    ab.forEach(r=>aoa.push([flat(r.dept),r.id,r.name,flat(r.title),r.reason||"Chưa có lý do",lb(r.status),r.days>1?r.days:1,r.days>1?r.from:"",r.days>1?(r.to||sd):""]));
+    const ws=XLSX.utils.aoa_to_sheet(aoa);
+    for(let r=0;r<nTbl;r++){ const c=ws[XLSX.utils.encode_cell({r,c:6})]; if(c&&typeof c.v==="number"){ c.t="n"; c.z="0%"; } }
+    ws["!cols"]=[{wch:16},{wch:30},{wch:12},{wch:12},{wch:12},{wch:10},{wch:13},{wch:11},{wch:16},{wch:11},{wch:11}];
+    ws["!merges"]=[{s:{r:0,c:0},e:{r:0,c:10}}];
+    XLSX.utils.book_append_sheet(wb,ws,nm);
+  });
+  try{ XLSX.writeFile(wb,`BaoCao_DiemDanh_${R.date}.xlsx`); repNote("ok","Đã xuất file Excel"); }
+  catch(e){ repNote("err","Không xuất được Excel: "+e.message); }
+}
+$("dXls").onclick=exportReportXls;
 $("dCopy").onclick=async()=>{ const b=$("dCopy"); b.disabled=true;
-  try{ if(!navigator.clipboard||!window.ClipboardItem) throw new Error("Trình duyệt chưa hỗ trợ sao chép ảnh, hãy dùng nút Lưu ảnh"); await navigator.clipboard.write([new ClipboardItem({"image/png":await snapReport()})]); repNote("ok","Đã sao chép ảnh. Dán (Ctrl + V) vào Zalo hoặc email."); }
+  try{ if(!navigator.clipboard||!window.ClipboardItem) throw new Error("Trình duyệt chưa hỗ trợ sao chép ảnh, hãy chụp màn hình hoặc dùng nút Xuất Excel"); await navigator.clipboard.write([new ClipboardItem({"image/png":await snapReport()})]); repNote("ok","Đã sao chép ảnh. Dán (Ctrl + V) vào Zalo hoặc email."); }
   catch(e){ repNote("err",e.message); }
   b.disabled=false; };
 /* Hồ sơ nhân sự: tải xuống nội dung đang xem (Excel) */
