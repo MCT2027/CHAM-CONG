@@ -601,8 +601,8 @@ function renderReport(){
   const dm=R.date.split("-").reverse().join("/"), z=x=>x?x:"";
   // Bảng tóm tắt TO / PO / Gap theo bộ phận (cộng 2 ca, bỏ khối văn phòng)
   const sAgg={}, sOrd=[];
-  ["Day","Night"].forEach(k=>{ const D=R.shifts[k]; if(!D) return; D.rows.forEach(x=>{ if(/사무직|v[ăa]n ph[òo]ng/i.test(x.dept)) return; const d=String(x.dept).split(/\r?\n/).pop().trim()||x.dept; if(!sAgg[d]){ sAgg[d]={to:0,po:0}; sOrd.push(d); } sAgg[d].to+=x.to||0; sAgg[d].po+=x.po||0; }); });
-  const sumHtml=sOrd.length?`<div class="rsum"><table><thead><tr><th></th><th>TO</th><th>PO</th><th>Gap</th></tr></thead><tbody>${sOrd.map(d=>{ const g=sAgg[d], gp=g.to-g.po; return `<tr><td class="l">${esc(d)}</td><td>${g.to||""}</td><td>${g.po||""}</td><td class="${gp?"neg":""}">${gp?"("+gp+")":""}</td></tr>`; }).join("")}</tbody></table></div>`:"";
+  ["Day","Night"].forEach(k=>{ const D=R.shifts[k]; if(!D) return; D.rows.forEach(x=>{ const d=String(x.dept).split(/\r?\n/).pop().trim()||x.dept; if(!sAgg[d]){ sAgg[d]={to:0,po:0}; sOrd.push(d); } sAgg[d].to+=x.to||0; sAgg[d].po+=x.po||0; }); });
+  const sumHtml=sOrd.length?`<div class="rsum"><table><thead><tr><th></th><th>TO</th><th>PO</th><th>Gap</th></tr></thead><tbody>${sOrd.map(d=>{ const g=sAgg[d], gp=g.to-g.po; return `<tr><td class="l">${esc(d)}</td><td>${g.to||""}</td><td>${g.po||""}</td><td class="${gp?"neg":""}">${gp?"("+gp+")":""}</td></tr>`; }).join("")}<tr><td class="l">Tổng</td><td><b>${sOrd.reduce((n,d)=>n+sAgg[d].to,0)||""}</b></td><td><b>${sOrd.reduce((n,d)=>n+sAgg[d].po,0)||""}</b></td>${(g=>`<td class="${g?"neg":""}">${g?"("+g+")":""}</td>`)(sOrd.reduce((n,d)=>n+sAgg[d].to-sAgg[d].po,0))}</tr></tbody></table></div>`:"";
   $("rp").innerHTML=sumHtml+["Day","Night"].map(sh=>{
     const S=R.shifts[sh], rows=S.rows.slice(), sd=(R.shiftDates&&R.shiftDates[sh])||R.date, dm=sd.split("-").reverse().join("/");
     const depts=[...new Set(rows.map(r=>r.dept))];
@@ -817,19 +817,21 @@ function reportSheets(R,lb){
   const NC=11, GAP=1, TW=NC*2+GAP;
   // Bảng tóm tắt góc trái: TO / PO / Gap theo bộ phận (cộng cả 2 ca, bỏ khối văn phòng)
   const agg={}, order=[];
-  ["Day","Night"].forEach(k=>{ const D=R.shifts[k]; if(!D) return; D.rows.forEach(x=>{ if(/사무직|v[ăa]n ph[òo]ng/i.test(x.dept)) return; const d=String(x.dept).split(/\r?\n/).pop().trim()||x.dept; if(!agg[d]){ agg[d]={to:0,po:0}; order.push(d); } agg[d].to+=x.to||0; agg[d].po+=x.po||0; }); });
+  ["Day","Night"].forEach(k=>{ const D=R.shifts[k]; if(!D) return; D.rows.forEach(x=>{ const d=String(x.dept).split(/\r?\n/).pop().trim()||x.dept; if(!agg[d]){ agg[d]={to:0,po:0}; order.push(d); } agg[d].to+=x.to||0; agg[d].po+=x.po||0; }); });
   const sb={b:1,bd:1,h:"center",v:"center",bdc:"9CA3AF"}, sh2=Object.assign({},sb,{fill:"F1F3F6"});
-  const sumRows=[], K=order.length+2, sumH={};
+  const sumRows=[], K=order.length+3, sumH={};
   const row0=new Array(TW).fill(null); row0[0]={v:"",s:sh2}; row0[1]={v:"",s:sh2}; row0[2]={v:"TO",s:sh2}; row0[3]={v:"PO",s:sh2}; row0[4]={v:"Gap",s:sh2}; sumRows.push(row0); sumH[0]=22;
   order.forEach((d,i)=>{ const g=agg[d], r=new Array(TW).fill(null), gp=g.to-g.po;
     r[0]={v:d,s:Object.assign({},sb,{sz:11})}; r[1]={v:"",s:Object.assign({},sb)};
     r[2]={v:g.to||"",s:Object.assign({},sb,{sz:11,b:0})}; r[3]={v:g.po||"",s:Object.assign({},sb,{sz:11,b:0})};
     r[4]={v:gp?gp:"",s:Object.assign({},sb,{sz:11,b:0,color:"DC2626",fmt:'"("0")";"(-"0")"'})};
     sumRows.push(r); sumH[i+1]=24; });
-  const sp=new Array(TW).fill(null); sumRows.push(sp); sumH[order.length+1]=10;
+  { const tt=order.reduce((n,d)=>n+agg[d].to,0), tp=order.reduce((n,d)=>n+agg[d].po,0), gp=tt-tp, r=new Array(TW).fill(null), st=Object.assign({},sh2,{sz:11});
+    r[0]={v:"Tổng",s:st}; r[1]={v:"",s:st}; r[2]={v:tt||"",s:st}; r[3]={v:tp||"",s:st}; r[4]={v:gp?gp:"",s:Object.assign({},st,{color:"DC2626",fmt:'"("0")";"(-"0")"'})}; sumRows.push(r); sumH[order.length+1]=24; }
+  const sp=new Array(TW).fill(null); sumRows.push(sp); sumH[order.length+2]=10;
   const n=Math.max(...B.map(b=>b.rows.length)), rows=sumRows.slice(), heights=Object.assign({},sumH), merges=[];
   for(let i=0;i<n;i++){ let row=[]; B.forEach((b,k)=>{ const x=b.rows[i]||new Array(NC).fill(null); row=row.concat(x); if(k<B.length-1) row=row.concat(new Array(GAP).fill(null)); }); rows.push(row); heights[i+K]=Math.max(...B.map(b=>b.heights[i]||0))||undefined; }
-  for(let i=1;i<=order.length;i++) merges.push("A"+(i+1)+":B"+(i+1));
+  for(let i=1;i<=order.length+1;i++) merges.push("A"+(i+1)+":B"+(i+1));
   B.forEach((b,k)=>{ const off=k*(NC+GAP); b.merges.forEach(m=>merges.push(XW.colL(m[1]+off)+(m[0]+1+K)+":"+XW.colL(m[3]+off)+(m[2]+1+K))); });
   const cols=[]; B.forEach((b,k)=>{ b.cols.forEach(w=>cols.push(w)); if(k<B.length-1) cols.push(2.5); });
   return [{name:"Báo cáo",rows,merges,cols,heights}];
