@@ -804,9 +804,23 @@ const XW=(function(){
 function reportSheets(R,lb){
   const mk=(pad)=>reportBlocks(R,lb,pad);
   const a=mk(0), padTo=Math.max(...a.map(b=>b.tEnd)), B=mk(padTo);
-  const NC=11, GAP=1, n=Math.max(...B.map(b=>b.rows.length)), rows=[], heights={}, merges=[];
-  for(let i=0;i<n;i++){ let row=[]; B.forEach((b,k)=>{ const x=b.rows[i]||new Array(NC).fill(null); row=row.concat(x); if(k<B.length-1) row=row.concat(new Array(GAP).fill(null)); }); rows.push(row); heights[i]=Math.max(...B.map(b=>b.heights[i]||0))||undefined; }
-  B.forEach((b,k)=>{ const off=k*(NC+GAP); b.merges.forEach(m=>merges.push(XW.colL(m[1]+off)+(m[0]+1)+":"+XW.colL(m[3]+off)+(m[2]+1))); });
+  const NC=11, GAP=1, TW=NC*2+GAP;
+  // Bảng tóm tắt góc trái: TO / PO / Gap theo bộ phận (cộng cả 2 ca, bỏ khối văn phòng)
+  const agg={}, order=[];
+  ["Day","Night"].forEach(k=>{ const D=R.shifts[k]; if(!D) return; D.rows.forEach(x=>{ if(/사무직|v[ăa]n ph[òo]ng/i.test(x.dept)) return; const d=String(x.dept).split(/\r?\n/).pop().trim()||x.dept; if(!agg[d]){ agg[d]={to:0,po:0}; order.push(d); } agg[d].to+=x.to||0; agg[d].po+=x.po||0; }); });
+  const sb={b:1,bd:1,h:"center",v:"center",bdc:"9CA3AF"}, sh2=Object.assign({},sb,{fill:"F1F3F6"});
+  const sumRows=[], K=order.length+2, sumH={};
+  const row0=new Array(TW).fill(null); row0[0]={v:"",s:sh2}; row0[1]={v:"",s:sh2}; row0[2]={v:"TO",s:sh2}; row0[3]={v:"PO",s:sh2}; row0[4]={v:"Gap",s:sh2}; sumRows.push(row0); sumH[0]=22;
+  order.forEach((d,i)=>{ const g=agg[d], r=new Array(TW).fill(null), gp=g.to-g.po;
+    r[0]={v:d,s:Object.assign({},sb,{sz:11})}; r[1]={v:"",s:Object.assign({},sb)};
+    r[2]={v:g.to||"",s:Object.assign({},sb,{sz:11,b:0})}; r[3]={v:g.po||"",s:Object.assign({},sb,{sz:11,b:0})};
+    r[4]={v:gp?gp:"",s:Object.assign({},sb,{sz:11,b:0,color:"DC2626",fmt:'"("0")";"(-"0")"'})};
+    sumRows.push(r); sumH[i+1]=24; });
+  const sp=new Array(TW).fill(null); sumRows.push(sp); sumH[order.length+1]=10;
+  const n=Math.max(...B.map(b=>b.rows.length)), rows=sumRows.slice(), heights=Object.assign({},sumH), merges=[];
+  for(let i=0;i<n;i++){ let row=[]; B.forEach((b,k)=>{ const x=b.rows[i]||new Array(NC).fill(null); row=row.concat(x); if(k<B.length-1) row=row.concat(new Array(GAP).fill(null)); }); rows.push(row); heights[i+K]=Math.max(...B.map(b=>b.heights[i]||0))||undefined; }
+  for(let i=1;i<=order.length;i++) merges.push("A"+(i+1)+":B"+(i+1));
+  B.forEach((b,k)=>{ const off=k*(NC+GAP); b.merges.forEach(m=>merges.push(XW.colL(m[1]+off)+(m[0]+1+K)+":"+XW.colL(m[3]+off)+(m[2]+1+K))); });
   const cols=[]; B.forEach((b,k)=>{ b.cols.forEach(w=>cols.push(w)); if(k<B.length-1) cols.push(2.5); });
   return [{name:"Báo cáo",rows,merges,cols,heights}];
 }
