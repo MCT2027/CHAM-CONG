@@ -606,7 +606,7 @@ function renderReport(){
     ${S.holiday?`<div class="hnote">🎌 Nghỉ lễ: ${esc(S.holiday)} · chỉ tính người đi làm vào PO</div>`:""}
     <div class="tw"><table class="rt"><thead><tr><th rowspan="2">부서<br>Bộ phận</th><th rowspan="2">업무<br>Công việc</th><th rowspan="2">정원<br>TO</th><th rowspan="2">현원<br>PO</th><th rowspan="2">과부족<br>Chênh lệch</th><th rowspan="2">출근<br>Đi làm</th><th rowspan="2">출근율<br>Tỷ lệ</th><th colspan="2">결근 Vắng</th><th rowspan="2">신입<br>Người mới</th><th rowspan="2">퇴사<br>Thôi việc TV</th></tr><tr><th>연차<br>Nghỉ phép</th><th>무단결근<br>Nghỉ không lý do</th></tr></thead><tbody>${body||'<tr><td colspan="11" class="mut">Không có nhân viên</td></tr>'}<tr class="gr"><td colspan="2" style="text-align:right">GRAND TOTAL</td>${cells(t)}</tr></tbody></table></div>
     <div class="rh" style="background:#2f7be0;margin:8px 0 4px;padding:4px 10px"><b style="font-size:12px">Danh sách nhân viên vắng mặt (${sh==="Day"?"Ca ngày":"Ca đêm"}) · ${ab.length} người</b></div>
-    <div class="tw abl">${tbl([{h:"부서\nBộ phận",k:"dept"},{h:"ID",k:"id"},{h:"이름\nTên",f:r=>`<b>${esc(r.name)}</b>`},{h:"업무\nCông việc",k:"title"},{h:"사유\nLý do nghỉ",f:r=>`<span class="neg">${esc(r.reason||"Chưa có lý do")}</span> <span class="mut">(${esc(lb(r.status))})</span>`},{h:"일수\nSố ngày",f:r=>r.days>1?(e=>`${r.days} ngày<br><span class="mut" style="font-size:10px">${r.from.slice(8)}/${r.from.slice(5,7)}→${e.slice(8)}/${e.slice(5,7)}</span>`)(r.to||sd):"1 ngày"}],ab)}</div></div>`;
+    <div class="tw abl">${tbl([{h:"부서\nBộ phận",k:"dept"},{h:"ID",k:"id"},{h:"이름\nTên",f:r=>`<b>${esc(r.name)}</b>`},{h:"업무\nCông việc",k:"title"},{h:"사유\nLý do nghỉ",f:r=>`<span class="neg">${esc(r.reason||"Chưa có lý do")}</span> <span class="mut">(${esc(lb(r.status))})</span>`},{h:"일수\nSố ngày",f:r=>r.days>1?(e=>`${r.days} ngày<br><span class="mut" style="font-size:10px">${r.from.slice(8)}/${r.from.slice(5,7)}→${e.slice(8)}/${e.slice(5,7)}</span>`)(r.to||sd):(r.reason==="Phép năm 0.5"?"0.5 ngày":"1 ngày")}],ab)}</div></div>`;
   }).join("");
   fitReport(); setTimeout(fitReport,150);
 }
@@ -871,7 +871,7 @@ function reportBlocks(R,lb,padRows){
       put(r,2,String(x.id),S(Object.assign({sz:9},base)),[1,2]);
       put(r,4,nl(x.title),S(Object.assign({wrap:1,sz:9,h:"left"},base)),[1,3]);
       put(r,7,`${x.reason||"Chưa có lý do"} (${lb(x.status)})`,S(Object.assign({wrap:1,sz:9,color:RED,h:"left"},base)),[1,2]);
-      put(r,9,multi?`${x.days} ngày\n${x.from.slice(8)}/${x.from.slice(5,7)}→${e.slice(8)}/${e.slice(5,7)}`:"1 ngày",S(Object.assign({wrap:1,sz:9},base)),[1,2]);
+      put(r,9,multi?`${x.days} ngày\n${x.from.slice(8)}/${x.from.slice(5,7)}→${e.slice(8)}/${e.slice(5,7)}`:(x.reason==="Phép năm 0.5"?"0.5 ngày":"1 ngày"),S(Object.assign({wrap:1,sz:9},base)),[1,2]);
       heights[r]=multi?30:22; r++;
     });
     return {tEnd,rows:out.map(x=>x||blank()),merges,cols,heights};
