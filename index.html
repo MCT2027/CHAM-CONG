@@ -601,7 +601,7 @@ function renderReport(){
   const dm=R.date.split("-").reverse().join("/"), z=x=>x?x:"";
   // Bảng tóm tắt TO / PO / Gap theo bộ phận (cộng 2 ca, bỏ khối văn phòng)
   const sAgg={}, sOrd=[];
-  ["Day","Night"].forEach(k=>{ const D=R.shifts[k]; if(!D) return; D.rows.forEach(x=>{ const d=String(x.dept).split(/\r?\n/).pop().trim()||x.dept; if(!sAgg[d]){ sAgg[d]={to:0,po:0}; sOrd.push(d); } sAgg[d].to+=x.to||0; sAgg[d].po+=x.po||0; }); });
+  ["Day","Night"].forEach(k=>{ const D=R.shifts[k]; if(!D) return; D.rows.forEach(x=>{ const d=/사무직|v[ăa]n ph[òo]ng/i.test(x.dept)?"MCT":(String(x.dept).split(/\r?\n/).pop().trim()||x.dept); if(!sAgg[d]){ sAgg[d]={to:0,po:0}; sOrd.push(d); } sAgg[d].to+=x.to||0; sAgg[d].po+=x.po||0; }); });
   const sumHtml=sOrd.length?`<div class="rsum"><table><thead><tr><th></th><th>TO</th><th>PO</th><th>Gap</th></tr></thead><tbody>${sOrd.map(d=>{ const g=sAgg[d], gp=g.to-g.po; return `<tr><td class="l">${esc(d)}</td><td>${g.to||""}</td><td>${g.po||""}</td><td class="${gp?"neg":""}">${gp?"("+gp+")":""}</td></tr>`; }).join("")}<tr><td class="l">Tổng</td><td><b>${sOrd.reduce((n,d)=>n+sAgg[d].to,0)||""}</b></td><td><b>${sOrd.reduce((n,d)=>n+sAgg[d].po,0)||""}</b></td>${(g=>`<td class="${g?"neg":""}">${g?"("+g+")":""}</td>`)(sOrd.reduce((n,d)=>n+sAgg[d].to-sAgg[d].po,0))}</tr></tbody></table></div>`:"";
   $("rp").innerHTML=sumHtml+["Day","Night"].map(sh=>{
     const S=R.shifts[sh], rows=S.rows.slice(), sd=(R.shiftDates&&R.shiftDates[sh])||R.date, dm=sd.split("-").reverse().join("/");
@@ -817,7 +817,7 @@ function reportSheets(R,lb){
   const NC=11, GAP=1, TW=NC*2+GAP;
   // Bảng tóm tắt góc trái: TO / PO / Gap theo bộ phận (cộng cả 2 ca, bỏ khối văn phòng)
   const agg={}, order=[];
-  ["Day","Night"].forEach(k=>{ const D=R.shifts[k]; if(!D) return; D.rows.forEach(x=>{ const d=String(x.dept).split(/\r?\n/).pop().trim()||x.dept; if(!agg[d]){ agg[d]={to:0,po:0}; order.push(d); } agg[d].to+=x.to||0; agg[d].po+=x.po||0; }); });
+  ["Day","Night"].forEach(k=>{ const D=R.shifts[k]; if(!D) return; D.rows.forEach(x=>{ const d=/사무직|v[ăa]n ph[òo]ng/i.test(x.dept)?"MCT":(String(x.dept).split(/\r?\n/).pop().trim()||x.dept); if(!agg[d]){ agg[d]={to:0,po:0}; order.push(d); } agg[d].to+=x.to||0; agg[d].po+=x.po||0; }); });
   const sb={b:1,bd:1,h:"center",v:"center",bdc:"9CA3AF"}, sh2=Object.assign({},sb,{fill:"F1F3F6"});
   const sumRows=[], K=order.length+3, sumH={};
   const row0=new Array(TW).fill(null); row0[0]={v:"",s:sh2}; row0[1]={v:"",s:sh2}; row0[2]={v:"TO",s:sh2}; row0[3]={v:"PO",s:sh2}; row0[4]={v:"Gap",s:sh2}; sumRows.push(row0); sumH[0]=22;
