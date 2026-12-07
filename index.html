@@ -582,19 +582,22 @@ $("aq").oninput=()=>{shown=300;renderAbs()}; $("more").onclick=()=>{shown+=300;r
 let R=null;
 // Báo cáo hiện ngay bản đã tải trước đó (nếu có), rồi cập nhật ngầm. Bản dưới 20 giây thì không tải lại.
 const RC={};
+/* Lưu báo cáo gần nhất vào máy: lần mở sau hiện ngay (rồi tự cập nhật), không phải chờ máy chủ */
+(function(){ try{ const o=JSON.parse(localStorage.getItem("rc_cache")||"{}"), now=Date.now(); Object.keys(o).forEach(d=>{ if(o[d]&&now-o[d].t<43200000) RC[d]={t:0,data:o[d].data}; }); }catch(e){} })();
+function rcPut(d,r){ RC[d]={t:Date.now(),data:r}; try{ const keep=Object.keys(RC).sort().slice(-3), o={}; keep.forEach(k=>o[k]={t:RC[k].t||Date.now(),data:RC[k].data}); localStorage.setItem("rc_cache",JSON.stringify(o)); }catch(e){} }
 async function loadReport(){
   if(!$("rDate").value) $("rDate").value=ds(new Date());
   const d=$("rDate").value, c=RC[d];
   $("rMsg").innerHTML="";
   if(c){ R=c.data; renderReport(); if(Date.now()-c.t<20000) return; $("rMsg").innerHTML='<div class="mut" style="font-size:12px;padding:2px 6px">Đang cập nhật…</div>'; }
-  try{ const r=await api("report",{date:d}); RC[d]={t:Date.now(),data:r}; if($("rDate").value===d){ R=r; renderReport(); } $("rMsg").innerHTML=""; }
+  try{ const r=await api("report",{date:d}); rcPut(d,r); if($("rDate").value===d){ R=r; renderReport(); } $("rMsg").innerHTML=""; }
   catch(e){ $("rMsg").innerHTML=`<div class="err">${esc(e.message)}</div>`; }
 }
 // Tải sẵn báo cáo ở nền khi đang xem Tổng quan để chuyển tab là có ngay
 function prefetchReport(){
   const d=$("rDate").value||ds(new Date());
   if(RC[d]&&Date.now()-RC[d].t<20000) return;
-  api("report",{date:d}).then(r=>{RC[d]={t:Date.now(),data:r}}).catch(()=>{});
+  api("report",{date:d}).then(r=>{rcPut(d,r)}).catch(()=>{});
 }
 function shiftDate(n){ const d=new Date($("rDate").value+"T00:00:00"); d.setDate(d.getDate()+n); $("rDate").value=ds(d); loadReport(); }
 function renderReport(){
@@ -1197,7 +1200,7 @@ window.addEventListener("beforeunload",e=>{ if(JOBS.some(j=>j.st==="send"||j.st=
 /* ---------- Điều khiển chung ---------- */
 $("loginBtn").onclick=()=>{ const v=$("idIn").value.trim(); if(!v){ msg($("loginMsg"),"err","Nhập ID"); return; } login(v); };
 $("idIn").addEventListener("keydown",e=>{ if(e.key==="Enter") $("loginBtn").click(); });
-$("logout").onclick=()=>{ store("att_id",null); S.user=null; $("who").classList.add("hidden"); $("logout").classList.add("hidden"); $("idIn").value=""; show("login"); };
+$("logout").onclick=()=>{ store("att_id",null); store("rc_cache",null); Object.keys(RC).forEach(k=>delete RC[k]); S.user=null; $("who").classList.add("hidden"); $("logout").classList.add("hidden"); $("idIn").value=""; show("login"); };
 $("openBtn").onclick=openRoster;
 $("backBtn").onclick=()=>{ if(S.staff.some(s=>!s.locked && s.status!==s.orig.status) && !confirm("Dữ liệu chưa gửi sẽ mất. Quay lại?")) return; show("pick"); };
 $("shiftSeg").addEventListener("click",e=>{
