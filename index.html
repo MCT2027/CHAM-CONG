@@ -736,9 +736,11 @@ addEventListener("resize",fitReport);
 /* Lưu / sao chép ảnh báo cáo: tự vẽ bằng SVG, không dùng thư viện ngoài */
 async function snapReport(which){
   const root=$("rp"); if(!root||!root.children.length) throw new Error("Chưa có báo cáo để chụp");
-  const cards=root.querySelectorAll(".rpc"), el=which==="day"?cards[0]:which==="night"?cards[1]:root;
-  if(!el) throw new Error("Không có dữ liệu ca này để chụp");
-  const z0=root.style.zoom; root.style.zoom=1;
+  const cards=root.querySelectorAll(".rpc"), el=which==="night"?cards[1]:root;
+  if(!el||!cards[0]) throw new Error("Không có dữ liệu ca này để chụp");
+  const z0=root.style.zoom, w0=root.style.width, c0=root.className, d1=cards[1]?cards[1].style.display:"";
+  root.style.zoom=1;
+  if(which==="day"){ if(cards[1]) cards[1].style.display="none"; root.classList.add("one"); root.style.width="640px"; }   // ca ngày: bảng TO/PO/Gap + riêng ca ngày
   try{
     const r=el.getBoundingClientRect(), W=Math.ceil(r.width), H=Math.ceil(r.height), pad=12, clone=el.cloneNode(true);
     const A=[el,...el.querySelectorAll("*")], B=[clone,...clone.querySelectorAll("*")];
@@ -751,7 +753,7 @@ async function snapReport(which){
     const sc=Math.min(2,Math.max(1,window.devicePixelRatio||1)), c=document.createElement("canvas");
     c.width=w*sc; c.height=h*sc; const g=c.getContext("2d"); g.scale(sc,sc); g.drawImage(img,0,0);
     return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("Trình duyệt không cho lưu ảnh")),"image/png"));
-  } finally { root.style.zoom=z0; }
+  } finally { root.style.zoom=z0; root.style.width=w0; root.className=c0; if(cards[1]) cards[1].style.display=d1; }
 }
 function repNote(type,text){ $("rMsg").innerHTML=`<div class="${type}">${esc(text)}</div>`; if(type==="ok") setTimeout(()=>{ $("rMsg").innerHTML=""; },3500); }
 /* ---- Bộ ghi file .xlsx tối giản có định dạng (không cần thư viện ngoài) ---- */
