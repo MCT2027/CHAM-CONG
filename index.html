@@ -584,6 +584,7 @@ let R=null;
 const RC={};
 /* Lưu báo cáo gần nhất vào máy: lần mở sau hiện ngay (rồi tự cập nhật), không phải chờ máy chủ */
 (function(){ try{ const o=JSON.parse(localStorage.getItem("rc_cache")||"{}"), now=Date.now(); Object.keys(o).forEach(d=>{ if(o[d]&&now-o[d].t<43200000) RC[d]={t:0,data:o[d].data}; }); }catch(e){} })();
+window.rcClear=()=>{ Object.keys(RC).forEach(k=>delete RC[k]); };
 function rcPut(d,r){ RC[d]={t:Date.now(),data:r}; try{ const keep=Object.keys(RC).sort().slice(-3), o={}; keep.forEach(k=>o[k]={t:RC[k].t||Date.now(),data:RC[k].data}); localStorage.setItem("rc_cache",JSON.stringify(o)); }catch(e){} }
 async function loadReport(){
   if(!$("rDate").value) $("rDate").value=ds(new Date());
@@ -973,18 +974,35 @@ function busy(btn,on,label){ btn.disabled=on; if(label){ btn.dataset.l = btn.dat
 
 /* ---------- Đăng nhập ---------- */
 async function login(id){
-  const btn=$("loginBtn"); busy(btn,true,"Đang đăng nhập…"); msg($("loginMsg"),"err","");
+  const btn=$("loginBtn"); msg($("loginMsg"),"err","");
+  const hint={}, hl=store("att_line_"+id), hs=store("att_shift_"+id); if(hl) hint.line=hl; if(hs) hint.shift=hs;
+  const call=()=>api("login",Object.assign({id:id},hint));   // một lần gọi: người dùng + danh sách Line + danh sách điểm danh mặc định
+  const apply=r=>{ S.user=r.user; store("att_id",r.user.id);
+    if(r.lines){ S.lines=r.lines; if(r.roster) RSC[r.roster.line+"|"+r.roster.date+"|"+r.roster.shift]={t:Date.now(),r:r.roster}; }
+    saveBoot(r.user); };
+  const saveBoot=u=>{ if(!S.lines) return; try{ const v=JSON.stringify({t:Date.now(),user:u,lines:S.lines}); localStorage.setItem("att_boot_"+id,v); localStorage.setItem("att_boot_"+u.id,v); }catch(e){} };
+  // ID đã đăng nhập thành công trên máy này: vào ngay bằng dữ liệu lưu sẵn, xác nhận lại với máy chủ ở nền
+  let boot=null; try{ boot=JSON.parse(localStorage.getItem("att_boot_"+id)||"null"); }catch(e){}
+  if(boot&&boot.user&&boot.lines&&Date.now()-boot.t<7*86400000){
+    S.user=boot.user; S.lines=boot.lines; afterLogin();
+    call().then(r=>{ const keep=$("lineSel").value; apply(r); const k=S.lines.some(l=>l.line===keep)?keep:null; afterLoginRefresh(k); })
+      .catch(e=>{ if(/kết nối|Quá thời gian/.test(e.message)) return;   // lỗi mạng: cứ dùng tiếp bản lưu
+        try{ localStorage.removeItem("att_boot_"+id); }catch(x){} S.user=null; store("att_id",null); msg($("loginMsg"),"err",e.message); show("login"); });
+    return;
+  }
+  busy(btn,true,"Đang đăng nhập…");
   try{
     S.user = {id:id};
-    const hint={}, hl=store("att_line_"+id), hs=store("att_shift_"+id); if(hl) hint.line=hl; if(hs) hint.shift=hs;
-    const r = await api("login",Object.assign({id:id},hint));   // một lần gọi: người dùng + danh sách Line + danh sách điểm danh mặc định
-    S.user = r.user;
-    store("att_id", r.user.id);
-    if(r.lines){ S.lines = r.lines; if(r.roster) RSC[r.roster.line+"|"+r.roster.date+"|"+r.roster.shift]={t:Date.now(),r:r.roster}; }
-    else { const l = await api("lines"); S.lines = l.lines; }
+    const r = await call(); apply(r);
+    if(!r.lines){ const l = await api("lines"); S.lines = l.lines; saveBoot(r.user); }
     afterLogin();
   }catch(e){ S.user=null; store("att_id",null); msg($("loginMsg"),"err",e.message); show("login"); }
   finally{ busy(btn,false,"x"); }
+}
+function afterLoginRefresh(keepLine){
+  const sel=$("lineSel"); sel.innerHTML = S.lines.map(l=>`<option value="${esc(l.line)}">${esc(l.line)} (ngày ${l.Day} · đêm ${l.Night})</option>`).join("");
+  if(keepLine) sel.value=keepLine; updateHint();
+  $("who").textContent = S.user.name + (S.user.canEdit?" · Quản lý":"");
 }
 function afterLogin(){
   $("who").textContent = S.user.name + (S.user.canEdit?" · Quản lý":"");
@@ -1202,7 +1220,7 @@ window.addEventListener("beforeunload",e=>{ if(JOBS.some(j=>j.st==="send"||j.st=
 /* ---------- Điều khiển chung ---------- */
 $("loginBtn").onclick=()=>{ const v=$("idIn").value.trim(); if(!v){ msg($("loginMsg"),"err","Nhập ID"); return; } login(v); };
 $("idIn").addEventListener("keydown",e=>{ if(e.key==="Enter") $("loginBtn").click(); });
-$("logout").onclick=()=>{ store("att_id",null); store("rc_cache",null); Object.keys(RC).forEach(k=>delete RC[k]); S.user=null; $("who").classList.add("hidden"); $("logout").classList.add("hidden"); $("idIn").value=""; show("login"); };
+$("logout").onclick=()=>{ store("att_id",null); store("rc_cache",null); window.rcClear&&window.rcClear(); S.user=null; $("who").classList.add("hidden"); $("logout").classList.add("hidden"); $("idIn").value=""; show("login"); };
 $("openBtn").onclick=openRoster;
 $("backBtn").onclick=()=>{ if(S.staff.some(s=>!s.locked && s.status!==s.orig.status) && !confirm("Dữ liệu chưa gửi sẽ mất. Quay lại?")) return; show("pick"); };
 $("shiftSeg").addEventListener("click",e=>{
