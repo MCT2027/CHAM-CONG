@@ -977,7 +977,7 @@ async function login(id){
   const btn=$("loginBtn"); msg($("loginMsg"),"err","");
   const hint={}, hl=store("att_line_"+id), hs=store("att_shift_"+id); if(hl) hint.line=hl; if(hs) hint.shift=hs;
   const call=()=>api("login",Object.assign({id:id},hint));   // một lần gọi: người dùng + danh sách Line + danh sách điểm danh mặc định
-  const apply=r=>{ S.user=r.user; store("att_id",r.user.id);
+  const apply=r=>{ S.user=r.user; store("att_id",r.user.id); store("att_id_t",String(Date.now()));
     if(r.lines){ S.lines=r.lines; if(r.roster) RSC[r.roster.line+"|"+r.roster.date+"|"+r.roster.shift]={t:Date.now(),r:r.roster}; }
     saveBoot(r.user); };
   const saveBoot=u=>{ if(!S.lines) return; try{ const v=JSON.stringify({t:Date.now(),user:u,lines:S.lines}); localStorage.setItem("att_boot_"+id,v); localStorage.setItem("att_boot_"+u.id,v); }catch(e){} };
@@ -996,7 +996,7 @@ async function login(id){
     const r = await call(); apply(r);
     if(!r.lines){ const l = await api("lines"); S.lines = l.lines; saveBoot(r.user); }
     afterLogin();
-  }catch(e){ S.user=null; store("att_id",null); msg($("loginMsg"),"err",e.message); show("login"); }
+  }catch(e){ S.user=null; if(!/kết nối|Quá thời gian/.test(e.message)) store("att_id",null); msg($("loginMsg"),"err",e.message); show("login"); }
   finally{ busy(btn,false,"x"); }
 }
 function afterLoginRefresh(keepLine){
@@ -1220,7 +1220,7 @@ window.addEventListener("beforeunload",e=>{ if(JOBS.some(j=>j.st==="send"||j.st=
 /* ---------- Điều khiển chung ---------- */
 $("loginBtn").onclick=()=>{ const v=$("idIn").value.trim(); if(!v){ msg($("loginMsg"),"err","Nhập ID"); return; } login(v); };
 $("idIn").addEventListener("keydown",e=>{ if(e.key==="Enter") $("loginBtn").click(); });
-$("logout").onclick=()=>{ store("att_id",null); store("rc_cache",null); window.rcClear&&window.rcClear(); S.user=null; $("who").classList.add("hidden"); $("logout").classList.add("hidden"); $("idIn").value=""; show("login"); };
+$("logout").onclick=()=>{ store("att_id",null); store("att_id_t",null); store("rc_cache",null); window.rcClear&&window.rcClear(); S.user=null; $("who").classList.add("hidden"); $("logout").classList.add("hidden"); $("idIn").value=""; show("login"); };
 $("openBtn").onclick=openRoster;
 $("backBtn").onclick=()=>{ if(S.staff.some(s=>!s.locked && s.status!==s.orig.status) && !confirm("Dữ liệu chưa gửi sẽ mất. Quay lại?")) return; show("pick"); };
 $("shiftSeg").addEventListener("click",e=>{
@@ -1234,7 +1234,10 @@ window.openLine=(line,shift)=>{
   S.shift=shift==="Night"?"Night":"Day"; [...$("shiftSeg").children].forEach(x=>x.classList.toggle("on",x.dataset.shift===S.shift));
   $("lineSel").value=line; $("dateIn").value=todayStr(); updateHint(); go("att"); openRoster();
 };
-store("att_id",null); show("login");
+/* Tự đăng nhập lại trên thiết bị đã đăng nhập (nhớ 30 ngày, bấm Thoát là xoá) */
+{ const sid=store("att_id"), st=+store("att_id_t")||0;
+  if(sid && Date.now()-st<30*86400000){ show("login"); $("idIn").value=sid; login(sid); }
+  else { store("att_id",null); store("att_id_t",null); show("login"); } }
 /* Đánh thức máy chủ Apps Script ngay khi mở trang (lúc bạn đang gõ ID) để lần đăng nhập không phải chờ khởi động */
 (function(){ const ping=()=>{ try{ if(API_URL.indexOf("http")===0) fetch(API_URL,{mode:"no-cors",cache:"no-store"}).catch(()=>{}); }catch(e){} };
   ping(); const id=document.getElementById("idIn"); if(id) id.addEventListener("focus",ping,{once:true}); })();
