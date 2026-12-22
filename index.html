@@ -165,6 +165,7 @@ body[data-tab="rep"] main{padding-bottom:16px}
 .rsum th{background:#f1f3f6;font-weight:700}
 .rsum td.l{font-weight:700;background:#f8fafc}
 .rsum td.neg{color:#dc2626;font-weight:700}
+.rsum td.pos{color:#1d4ed8;font-weight:700}
 #rp .tw{overflow:visible}
 .rdbar{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-bottom:8px}
 .rdbar .q{padding:3px 10px;font-size:12px}.rdbar input{padding:3px 8px;font-size:12px;border-radius:9px}
@@ -606,13 +607,13 @@ function renderReport(){
   // Bảng tóm tắt TO / PO / Gap theo bộ phận (cộng 2 ca, bỏ khối văn phòng)
   const sAgg={}, sOrd=[];
   ["Day","Night"].forEach(k=>{ const D=R.shifts[k]; if(!D) return; D.rows.forEach(x=>{ const d=/사무직|v[ăa]n ph[òo]ng/i.test(x.dept)?"MCT":(String(x.dept).split(/\r?\n/).pop().trim()||x.dept); if(!sAgg[d]){ sAgg[d]={to:0,po:0}; sOrd.push(d); } sAgg[d].to+=x.to||0; sAgg[d].po+=x.po||0; }); });
-  const sumHtml=sOrd.length?`<div class="rsum"><table><thead><tr><th></th><th>TO</th><th>PO</th><th>Gap</th></tr></thead><tbody>${sOrd.map(d=>{ const g=sAgg[d], gp=g.to-g.po; return `<tr><td class="l">${esc(d)}</td><td>${g.to||""}</td><td>${g.po||""}</td><td class="${gp?"neg":""}">${gp?"("+gp+")":""}</td></tr>`; }).join("")}<tr><td class="l">Tổng</td><td><b>${sOrd.reduce((n,d)=>n+sAgg[d].to,0)||""}</b></td><td><b>${sOrd.reduce((n,d)=>n+sAgg[d].po,0)||""}</b></td>${(g=>`<td class="${g?"neg":""}">${g?"("+g+")":""}</td>`)(sOrd.reduce((n,d)=>n+sAgg[d].to-sAgg[d].po,0))}</tr></tbody></table></div>`:"";
+  const sumHtml=sOrd.length?`<div class="rsum"><table><thead><tr><th></th><th>TO</th><th>PO</th><th>Gap</th></tr></thead><tbody>${sOrd.map(d=>{ const g=sAgg[d], gp=g.to-g.po; return `<tr><td class="l">${esc(d)}</td><td>${g.to||""}</td><td>${g.po||""}</td><td class="${gp<0?"pos":gp?"neg":""}">${gp>0?"("+gp+")":gp<0?-gp:""}</td></tr>`; }).join("")}<tr><td class="l">Tổng</td><td><b>${sOrd.reduce((n,d)=>n+sAgg[d].to,0)||""}</b></td><td><b>${sOrd.reduce((n,d)=>n+sAgg[d].po,0)||""}</b></td>${(g=>`<td class="${g<0?"pos":g?"neg":""}">${g>0?"("+g+")":g<0?-g:""}</td>`)(sOrd.reduce((n,d)=>n+sAgg[d].to-sAgg[d].po,0))}</tr></tbody></table></div>`:"";
   $("rp").innerHTML=sumHtml+["Day","Night"].map(sh=>{
     const S=R.shifts[sh], rows=S.rows.slice(), sd=(R.shiftDates&&R.shiftDates[sh])||R.date, dm=sd.split("-").reverse().join("/");
     const depts=[...new Set(rows.map(r=>r.dept))];
     const sum=l=>l.reduce((a,r)=>{["to","po","present","pn","kp","nw","tv"].forEach(k=>a[k]+=r[k]||0);return a},{to:0,po:0,present:0,pn:0,kp:0,nw:0,tv:0});
     const nz=x=>x?x:"";   // số 0 để trống cho gọn
-    const cells=g=>`<td>${nz(g.to)}</td><td>${nz(g.po)}</td><td class="${g.po-g.to?"neg":"z0"}">${g.po-g.to?"("+(g.to-g.po)+")":""}</td><td class="pc">${nz(g.present)}</td><td class="pc">${g.po?Math.round(g.present*100/g.po)+"%":""}</td><td class="${g.pn?"neg":"z0"}">${nz(g.pn)}</td><td class="${g.kp?"neg":"z0"}">${nz(g.kp)}</td><td class="${g.nw?"pc":"z0"}">${nz(g.nw)}</td><td class="${g.tv?"neg":"z0"}">${nz(g.tv)}</td>`;
+    const cells=g=>`<td>${nz(g.to)}</td><td>${nz(g.po)}</td><td class="${g.po>g.to?"pc":g.po<g.to?"neg":"z0"}">${g.po>g.to?(g.po-g.to):g.po<g.to?"("+(g.to-g.po)+")":""}</td><td class="pc">${nz(g.present)}</td><td class="pc">${g.po?Math.round(g.present*100/g.po)+"%":""}</td><td class="${g.pn?"neg":"z0"}">${nz(g.pn)}</td><td class="${g.kp?"neg":"z0"}">${nz(g.kp)}</td><td class="${g.nw?"pc":"z0"}">${nz(g.nw)}</td><td class="${g.tv?"neg":"z0"}">${nz(g.tv)}</td>`;
     const body=depts.map(dp=>{ const l=rows.filter(r=>r.dept===dp);
       return l.map((r,i)=>`<tr>${i?"":`<td class="dp" rowspan="${l.length}">${esc(dp)}</td>`}<td class="l">${ttl(r.title)}</td>${cells(r)}</tr>`).join("")+`<tr class="sub"><td colspan="2" style="text-align:right">Sub Total</td>${cells(sum(l))}</tr>`;}).join("");
     const t=sum(rows), ab=S.absent.slice().sort((a,b)=>a.dept.localeCompare(b.dept));
@@ -832,10 +833,10 @@ function reportSheets(R,lb){
   order.forEach((d,i)=>{ const g=agg[d], r=new Array(TW).fill(null), gp=g.to-g.po;
     r[0]={v:d,s:Object.assign({},sb,{sz:11})}; r[1]={v:"",s:Object.assign({},sb)};
     r[2]={v:g.to||"",s:Object.assign({},sb,{sz:11,b:0})}; r[3]={v:g.po||"",s:Object.assign({},sb,{sz:11,b:0})};
-    r[4]={v:gp?gp:"",s:Object.assign({},sb,{sz:11,b:0,color:"DC2626",fmt:'"("0")";"(-"0")"'})};
+    r[4]={v:gp?gp:"",s:Object.assign({},sb,{sz:11,b:1,color:"1D4ED8",fmt:'[Red]"("0")";0'})};
     sumRows.push(r); sumH[i+1]=24; });
   { const tt=order.reduce((n,d)=>n+agg[d].to,0), tp=order.reduce((n,d)=>n+agg[d].po,0), gp=tt-tp, r=new Array(TW).fill(null), st=Object.assign({},sh2,{sz:11});
-    r[0]={v:"Tổng",s:st}; r[1]={v:"",s:st}; r[2]={v:tt||"",s:st}; r[3]={v:tp||"",s:st}; r[4]={v:gp?gp:"",s:Object.assign({},st,{color:"DC2626",fmt:'"("0")";"(-"0")"'})}; sumRows.push(r); sumH[order.length+1]=24; }
+    r[0]={v:"Tổng",s:st}; r[1]={v:"",s:st}; r[2]={v:tt||"",s:st}; r[3]={v:tp||"",s:st}; r[4]={v:gp?gp:"",s:Object.assign({},st,{color:"1D4ED8",fmt:'[Red]"("0")";0'})}; sumRows.push(r); sumH[order.length+1]=24; }
   const sp=new Array(TW).fill(null); sumRows.push(sp); sumH[order.length+2]=10;
   const n=Math.max(...B.map(b=>b.rows.length)), rows=sumRows.slice(), heights=Object.assign({},sumH), merges=[];
   for(let i=0;i<n;i++){ let row=[]; B.forEach((b,k)=>{ const x=b.rows[i]||new Array(NC).fill(null); row=row.concat(x); if(k<B.length-1) row=row.concat(new Array(GAP).fill(null)); }); rows.push(row); heights[i+K]=Math.max(...B.map(b=>b.heights[i]||0))||undefined; }
@@ -875,7 +876,7 @@ function reportBlocks(R,lb,padRows){
     const line=(ri,g,base)=>{
       put(ri,2,g.to||"",S(Object.assign({},base)));
       put(ri,3,g.po||"",S(Object.assign({},base)));
-      const d=g.po-g.to; put(ri,4,d?g.to-g.po:"",S(Object.assign({},base,{color:RED,fmt:'"("0")";"(-"0")"'})));
+      const d=g.po-g.to; put(ri,4,d?g.to-g.po:"",S(Object.assign({},base,{color:PRI,b:1,fmt:'[Red]"("0")";0'})));
       put(ri,5,g.present||"",S(Object.assign({},base,{color:PRI,b:1})));
       put(ri,6,g.po?g.present/g.po:"",S(Object.assign({},base,{color:PRI,b:1,fmt:"0%"})));
       put(ri,7,g.pn||"",S(Object.assign({},base,{color:RED})));
